@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { DEFAULT_SIGNED_IN_PATH } from "@/lib/navigation";
 
 /**
  * The single Supabase client shared by the whole app.
@@ -47,7 +48,11 @@ export function getSupabaseClient(): SupabaseClient {
 export function authCallbackUrl(next?: string): string {
   const callback = new URL("/auth/callback", window.location.origin);
 
-  if (next) {
+  // `next` is only worth sending when it points somewhere other than the
+  // default landing route. Supabase matches its redirect allow list against the
+  // whole URL including the query string, so a bare callback URL is one less
+  // thing for that list to have to cover.
+  if (next && next !== DEFAULT_SIGNED_IN_PATH) {
     callback.searchParams.set("next", next);
   }
 
