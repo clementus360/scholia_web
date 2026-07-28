@@ -11,14 +11,50 @@ cp .env.example .env.local
 Required:
 
 - `NEXT_PUBLIC_SCHOLIA_API_URL` - Base URL for the backend API (for example `https://api.yourdomain.com/api/v1`).
-
-Optional:
-
-- `NEXT_PUBLIC_SCHOLIA_API_KEY` - API key used for write operations.
+- `NEXT_PUBLIC_SUPABASE_URL` - Supabase project URL (Project Settings -> Data API).
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` - Supabase publishable key, `sb_publishable_...` (Project Settings -> API Keys).
 
 Production note:
 
 - `NEXT_PUBLIC_SCHOLIA_API_URL` must be set in deployment environments.
+- The `sb_secret_...` key is never used by this app and must not be committed.
+
+## Authentication
+
+Identity is handled by Supabase Auth in the browser. Sign-up, sign-in, Google
+OAuth and password recovery all talk to Supabase directly; the Scholia API only
+verifies the resulting JWT, which is sent as `Authorization: Bearer <token>`.
+
+Routes:
+
+- `/sign-in`, `/sign-up`, `/forgot-password`, `/update-password`, `/check-email`
+- `/auth/callback` - where Supabase returns after OAuth, email confirmation and
+  password recovery
+- `/settings/api-keys` - mint and revoke long-lived keys for scripts
+
+Two Supabase project settings are required, and the app fails in confusing ways
+without them:
+
+1. **Authentication -> JWT Keys -> migrate to asymmetric signing keys** (ES256 or
+   RS256). The API verifies tokens against the project's published public keys
+   and rejects the legacy shared HS256 secret, which publishes none. Check with:
+
+   ```bash
+   curl https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json
+   ```
+
+   An empty `{"keys":[]}` means the project has not been migrated, and every
+   request to the API will come back as `Missing or invalid credentials`.
+
+2. **Authentication -> URL Configuration -> Redirect URLs** must include
+   `{your-origin}/auth/callback`, e.g. `http://localhost:3000/auth/callback`.
+   Supabase silently falls back to the project's Site URL for any target that is
+   not on that list, so confirmation and recovery links land in the wrong place.
+   The route guards forward a stray code to `/auth/callback` anyway, but the
+   allow list is the real fix.
+
+"Continue with Google" additionally requires the Google provider to be enabled in
+Supabase; the button surfaces Supabase's error until it is.
 
 ## Getting Started
 

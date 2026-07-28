@@ -1,36 +1,41 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { findReferenceMatches, formatReferenceLabel } from "@/lib/reference";
 import { RichNoteEditor } from "@/components/rich-note-editor";
+import { useAuth } from "@/components/auth-provider";
 import { stripHtml } from "@/lib/editor";
+import { ApiError } from "@/lib/api";
 import {
   createNote,
   deleteNote,
-  exchangeInviteCode,
-  fetchAuthMe,
   fetchLexiconDetail,
   fetchNotes,
   fetchVerseContext,
   updateNote,
 } from "@/lib/scholia";
-import type { ContextTabKey, LexiconDetail, LexiconOccurrence, LocalNote, VerseContext } from "@/lib/types";
+import type {
+  ContextTabKey,
+  LexiconDetailsState,
+  LocalNote,
+  NormalizedVerse,
+  NormalizedVerseContext,
+} from "@/lib/types";
+import { EmptyContextCard } from "@/components/context/context-primitives";
+import { CrossReferencesTab } from "@/components/context/cross-references-tab";
+import { EventsTab } from "@/components/context/events-tab";
+import { GeographyTab } from "@/components/context/geography-tab";
+import { HistoryTab } from "@/components/context/history-tab";
+import { LexiconTab } from "@/components/context/lexicon-tab";
+import { PeopleTab } from "@/components/context/people-tab";
 
 type ContextResult = {
-  data: VerseContext | null;
+  data: NormalizedVerseContext | null;
   loading: boolean;
   error: string | null;
 };
-
-type LexiconDetailsState = Record<
-  string,
-  {
-    loading: boolean;
-    data: LexiconDetail | null;
-    error: string | null;
-  }
->;
 
 const contextTabs: Array<{
   key: ContextTabKey;
@@ -45,66 +50,34 @@ const contextTabs: Array<{
     { key: "crossReferences", label: "Cross Refs", description: "Related passages" },
   ];
 
-const API_KEY_STORAGE_KEY = "scholia_api_key";
-
-function isAuthFailureMessage(message: string): boolean {
-  const normalized = message.toLowerCase();
-
+/**
+ * The API rejects a note whose `verse_ids` contain a reference it cannot
+ * resolve. That is the main way a mistyped reference is discovered, so it is
+ * shown against the linked verses rather than as a generic save failure.
+ */
+function isUnresolvedVerseError(error: unknown): error is ApiError {
   return (
-    normalized.includes("invalid") ||
-    normalized.includes("expired") ||
-    normalized.includes("unauthorized") ||
-    normalized.includes("forbidden") ||
-    normalized.includes("missing api key") ||
-    normalized.includes("authentication")
+    error instanceof ApiError &&
+    error.status === 400 &&
+    /unresolved verse reference/i.test(error.message)
   );
 }
 
 /**
- * Check if a VerseContext has valid verse data (either single or range)
+ * Single-verse and range responses are collapsed onto one verse list during
+ * normalization, so both cases are just "does the list have anything in it".
  */
-function hasValidVerseData(context: VerseContext | null): boolean {
-  if (!context) return false;
-  if ("verses" in context && Array.isArray(context.verses) && context.verses.length > 0) return true;
-  if ("verse" in context && context.verse) return true;
-  return false;
-}
-
-type VersePreviewLine = {
-  key: string;
-  verseNumber: number;
-  text: string;
-};
-
-function getVersePreviewLinesFromContext(context: VerseContext | null): VersePreviewLine[] {
-  if (!context) {
-    return [];
-  }
-
-  if ("verses" in context && Array.isArray(context.verses) && context.verses.length > 0) {
-    return context.verses.map((verse) => ({
-      key: verse.id,
-      verseNumber: verse.verse,
-      text: verse.text,
-    }));
-  }
-
-  if ("verse" in context && context.verse) {
-    const verse = context.verse;
-
-    return [
-      {
-        key: verse.id,
-        verseNumber: verse.verse,
-        text: verse.text,
-      },
-    ];
-  }
-
-  return [];
+function hasValidVerseData(context: NormalizedVerseContext | null): boolean {
+  return (context?.verses.length ?? 0) > 0;
 }
 
 export function ScholiaStudio() {
+  const { principal, session, signOut } = useAuth();
+  const router = useRouter();
+  // Notes and cached lexicon data belong to one account, so both are keyed on
+  // the signed-in user and refetched if that changes.
+  const userId = session?.user.id ?? null;
+
   const [notes, setNotes] = useState<LocalNote[]>([]);
   const [activeNoteId, setActiveNoteId] = useState<number | null>(null);
   const [selectedVerseId, setSelectedVerseId] = useState<string | null>(null);
@@ -113,12 +86,8 @@ export function ScholiaStudio() {
   const [activeTab, setActiveTab] = useState<ContextTabKey>("lexicon");
   const [isLoadingNotes, setIsLoadingNotes] = useState(true);
   const [notesError, setNotesError] = useState<string | null>(null);
+  const [verseError, setVerseError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [apiKey, setApiKey] = useState<string | null>(null);
-  const [inviteCode, setInviteCode] = useState("");
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [isExchangingCode, setIsExchangingCode] = useState(false);
   const [isNotesSidebarOpen, setIsNotesSidebarOpen] = useState(false);
   const [isContextSidebarOpen, setIsContextSidebarOpen] = useState(false);
   const [isDesktopLayout, setIsDesktopLayout] = useState(false);
@@ -148,10 +117,14 @@ export function ScholiaStudio() {
     ? formatReferenceLabel(selectedVerseId)
     : null;
 
-  const lexiconSignature = useMemo(
-    () => (contextResult.data?.lexicon ?? []).map((entry) => entry.strongs_id).join("|"),
+  const lexiconStrongsIds = useMemo(
+    () => (contextResult.data?.lexicon ?? []).map((entry) => entry.strongsId),
     [contextResult.data?.lexicon],
   );
+
+  // A stable dependency for the detail-fetch effect: the array identity changes
+  // on every context load, but the set of words usually does not.
+  const lexiconSignature = lexiconStrongsIds.join("|");
 
   const beginContextSidebarResize = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
     if (!isDesktopLayout) {
@@ -246,87 +219,15 @@ export function ScholiaStudio() {
     };
   }, []);
 
+  // `RequireAuth` only renders this component once there is a session, so the
+  // load runs immediately and repeats only if the account changes.
   useEffect(() => {
     let isActive = true;
-    const storedKey = window.localStorage.getItem(API_KEY_STORAGE_KEY);
-
-    if (!storedKey) {
-      setIsCheckingAuth(false);
-      return () => {
-        isActive = false;
-      };
-    }
-
-    const bootstrapAuth = async () => {
-      let lastError: unknown = null;
-
-      // Retry a couple of times because Render cold starts can fail initial requests.
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        try {
-          await fetchAuthMe(storedKey);
-
-          if (!isActive) {
-            return;
-          }
-
-          setApiKey(storedKey);
-          setAuthError(null);
-          setIsCheckingAuth(false);
-          return;
-        } catch (error) {
-          lastError = error;
-        }
-      }
-
-      if (!isActive) {
-        return;
-      }
-
-      const message = lastError instanceof Error ? lastError.message : "Unable to verify API key.";
-
-      if (isAuthFailureMessage(message)) {
-        window.localStorage.removeItem(API_KEY_STORAGE_KEY);
-        setApiKey(null);
-        setAuthError(message || "Invalid or expired API key.");
-      } else {
-        // Keep key for transient outages so users are not forced to re-enter invite codes.
-        setApiKey(storedKey);
-        setNotesError("The API is temporarily unavailable. Retrying shortly may resolve this.");
-      }
-
-      setIsCheckingAuth(false);
-    };
-
-    void bootstrapAuth();
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let isActive = true;
-
-    if (isCheckingAuth) {
-      setIsLoadingNotes(true);
-      return () => {
-        isActive = false;
-      };
-    }
-
-    if (!apiKey) {
-      setNotes([]);
-      setActiveNoteId(null);
-      setIsLoadingNotes(false);
-      return () => {
-        isActive = false;
-      };
-    }
 
     setIsLoadingNotes(true);
     setNotesError(null);
 
-    fetchNotes(apiKey)
+    fetchNotes()
       .then((loadedNotes) => {
         if (!isActive) {
           return;
@@ -356,7 +257,7 @@ export function ScholiaStudio() {
     return () => {
       isActive = false;
     };
-  }, [apiKey, isCheckingAuth]);
+  }, [userId]);
 
   useEffect(() => {
     setSelectedVerseId(null);
@@ -387,14 +288,7 @@ export function ScholiaStudio() {
       error: null,
     }));
 
-    if (!apiKey) {
-      setContextResult({ data: null, loading: false, error: "Please sign in to load verse context." });
-      return () => {
-        isActive = false;
-      };
-    }
-
-    fetchVerseContext(selectedVerseId, apiKey)
+    fetchVerseContext(selectedVerseId)
       .then((data) => {
         if (!isActive) {
           return;
@@ -417,36 +311,54 @@ export function ScholiaStudio() {
     return () => {
       isActive = false;
     };
-  }, [apiKey, selectedVerseId]);
+  }, [selectedVerseId]);
+
+  // Lexicon details are fetched one Strong's id at a time and cached for the
+  // life of the session, since the same words recur constantly across passages.
+  // `requestedStrongsIdsRef` is what actually prevents duplicate requests:
+  // reading the cache inside a state updater cannot gate the fetch itself,
+  // because the updater runs after the request would already have been sent.
+  const requestedStrongsIdsRef = useRef<Set<string>>(new Set());
+
+  // Declared before the fetch effect below so that on an account change the
+  // cache is cleared first and the refetch that follows survives it. Effects
+  // run in declaration order.
+  useEffect(() => {
+    requestedStrongsIdsRef.current = new Set();
+    setLexiconDetails({});
+  }, [userId]);
 
   useEffect(() => {
-    const entries = contextResult.data?.lexicon ?? [];
-
-    if (entries.length === 0) {
+    if (lexiconStrongsIds.length === 0) {
       return;
     }
 
     let isCancelled = false;
 
-    for (const entry of entries) {
-      const strongsId = entry.strongs_id;
+    const pendingIds = lexiconStrongsIds.filter((strongsId) => {
+      return strongsId && !requestedStrongsIdsRef.current.has(strongsId);
+    });
 
-      setLexiconDetails((current) => {
-        if (current[strongsId]) {
-          return current;
-        }
+    if (pendingIds.length === 0) {
+      return;
+    }
 
-        return {
-          ...current,
-          [strongsId]: {
-            loading: true,
-            data: null,
-            error: null,
-          },
-        };
-      });
+    for (const strongsId of pendingIds) {
+      requestedStrongsIdsRef.current.add(strongsId);
+    }
 
-      void fetchLexiconDetail(strongsId, apiKey ?? undefined)
+    setLexiconDetails((current) => {
+      const next = { ...current };
+
+      for (const strongsId of pendingIds) {
+        next[strongsId] = { loading: true, data: null, error: null };
+      }
+
+      return next;
+    });
+
+    for (const strongsId of pendingIds) {
+      void fetchLexiconDetail(strongsId)
         .then((data) => {
           if (isCancelled) {
             return;
@@ -454,17 +366,16 @@ export function ScholiaStudio() {
 
           setLexiconDetails((current) => ({
             ...current,
-            [strongsId]: {
-              loading: false,
-              data,
-              error: null,
-            },
+            [strongsId]: { loading: false, data, error: null },
           }));
         })
         .catch((error: unknown) => {
           if (isCancelled) {
             return;
           }
+
+          // Drop it from the requested set so a later passage can retry.
+          requestedStrongsIdsRef.current.delete(strongsId);
 
           setLexiconDetails((current) => ({
             ...current,
@@ -480,53 +391,19 @@ export function ScholiaStudio() {
     return () => {
       isCancelled = true;
     };
-  }, [apiKey, lexiconSignature, contextResult.data?.lexicon]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lexiconSignature, userId]);
 
-  const handleExchangeCode = async () => {
-    const trimmedCode = inviteCode.trim();
-
-    if (!trimmedCode) {
-      setAuthError("Enter your invite code.");
-      return;
-    }
-
-    setAuthError(null);
-    setIsExchangingCode(true);
-
-    try {
-      const exchangedApiKey = await exchangeInviteCode(trimmedCode);
-      await fetchAuthMe(exchangedApiKey);
-
-      window.localStorage.setItem(API_KEY_STORAGE_KEY, exchangedApiKey);
-      setApiKey(exchangedApiKey);
-      setInviteCode("");
-      setAuthError(null);
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Failed to exchange invite code.");
-    } finally {
-      setIsExchangingCode(false);
-    }
-  };
-
-  const handleSignOut = () => {
-    window.localStorage.removeItem(API_KEY_STORAGE_KEY);
-    setApiKey(null);
-    setNotes([]);
-    setActiveNoteId(null);
-    setSelectedVerseId(null);
-    setAuthError(null);
+  const handleSignOut = async () => {
+    await signOut();
+    router.replace("/sign-in");
   };
 
   const handleCreateNote = async () => {
-    if (!apiKey) {
-      setAuthError("Please sign in to create notes.");
-      return;
-    }
-
     setNotesError(null);
 
     try {
-      const created = await createNote(apiKey);
+      const created = await createNote();
       setNotes((current) => [created, ...current]);
       setActiveNoteId(created.id);
     } catch (error) {
@@ -535,11 +412,6 @@ export function ScholiaStudio() {
   };
 
   const handleDeleteActiveNote = async () => {
-    if (!apiKey) {
-      setAuthError("Please sign in to delete notes.");
-      return;
-    }
-
     if (!notePendingDeletion) {
       return;
     }
@@ -547,7 +419,7 @@ export function ScholiaStudio() {
     setNotesError(null);
 
     try {
-      await deleteNote(notePendingDeletion.id, apiKey);
+      await deleteNote(notePendingDeletion.id);
 
       setNotes((current) => {
         const remaining = current.filter((note) => note.id !== notePendingDeletion.id);
@@ -584,10 +456,6 @@ export function ScholiaStudio() {
   };
 
   const persistNote = useCallback(async (note: LocalNote) => {
-    if (!apiKey) {
-      return;
-    }
-
     if (!note) {
       return;
     }
@@ -598,7 +466,7 @@ export function ScholiaStudio() {
     setNotesError(null);
 
     try {
-      const saved = await updateNote(note, apiKey);
+      const saved = await updateNote(note);
       let appliedResponse = false;
 
       setNotes((current) =>
@@ -620,12 +488,19 @@ export function ScholiaStudio() {
       if (appliedResponse) {
         lastSavedSnapshotRef.current = serializeNoteForSave(saved);
       }
+
+      setVerseError(null);
     } catch (error) {
+      if (isUnresolvedVerseError(error)) {
+        setVerseError(error.message);
+        return;
+      }
+
       setNotesError(error instanceof Error ? error.message : "Failed to save note.");
     } finally {
       setIsSaving(false);
     }
-  }, [apiKey]);
+  }, []);
 
   useEffect(() => {
     persistNoteRef.current = persistNote;
@@ -706,20 +581,6 @@ export function ScholiaStudio() {
     void persistNote(nextNote);
   };
 
-  const contextBody =
-    contextResult.data != null ? (
-      renderContextBody(activeTab, contextResult.data, lexiconDetails)
-    ) : (
-      <EmptyContextCard
-        title={contextResult.loading ? "Loading context" : "No context data"}
-        description={
-          contextResult.loading
-            ? "Fetching the verse study data now."
-            : "Select a verse to load its lexicon, people, geography, and related references."
-        }
-      />
-    );
-
   const handleSelectVerse = (verseId: string | null) => {
     setSelectedVerseId(verseId);
 
@@ -728,60 +589,15 @@ export function ScholiaStudio() {
     }
   };
 
-  if (isCheckingAuth) {
-    return (
-      <main className="h-dvh w-full p-0">
-        <div className="flex h-full w-full items-center justify-center rounded-none border border-black/6 bg-white/72 text-[#6d6357] backdrop-blur-md">
-          Checking access...
-        </div>
-      </main>
-    );
-  }
-
-  if (!apiKey) {
-    return (
-      <main className="h-dvh w-full p-0">
-        <div className="flex h-full w-full items-center justify-center bg-[#fcfaf7] px-4 py-6">
-          <section className="w-full max-w-md rounded-[24px] border border-black/8 bg-white p-6 shadow-[0_14px_34px_rgba(97,58,12,0.12)]">
-            <p className="text-xs uppercase tracking-[0.22em] text-[#b06b36]">Scholia Access</p>
-            <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#1d1813]">Enter invite code</h1>
-            <p className="mt-2 text-sm leading-6 text-[#6f6458]">
-              Each API key maps notes to one user account. Sign in once to keep your notes private.
-            </p>
-
-            <div className="mt-5 space-y-3">
-              <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#8c7b6a]" htmlFor="invite-code-input">
-                Invite code
-              </label>
-              <input
-                id="invite-code-input"
-                value={inviteCode}
-                onChange={(event) => setInviteCode(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    void handleExchangeCode();
-                  }
-                }}
-                placeholder="Paste your one-time code"
-                className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm text-[#1d1813] outline-none placeholder:text-[#9d9285] focus:border-[#db6700]"
-              />
-              <button
-                type="button"
-                onClick={() => void handleExchangeCode()}
-                disabled={isExchangingCode}
-                className="inline-flex w-full items-center justify-center rounded-xl bg-[#db6700] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#bf5b00] disabled:cursor-not-allowed disabled:bg-[#d7b998]"
-              >
-                {isExchangingCode ? "Verifying code..." : "Continue"}
-              </button>
-            </div>
-
-            {authError ? <p className="mt-3 text-sm text-[#a53e1f]">{authError}</p> : null}
-          </section>
-        </div>
-      </main>
-    );
-  }
+  const contextBody = (
+    <ContextPanel
+      activeTab={activeTab}
+      context={contextResult.data}
+      isLoading={contextResult.loading}
+      lexiconDetails={lexiconDetails}
+      onSelectVerse={handleSelectVerse}
+    />
+  );
 
   if (isLoadingNotes) {
     return (
@@ -806,6 +622,23 @@ export function ScholiaStudio() {
             Create first note
           </button>
           {notesError ? <p className="text-sm text-[#a53e1f]">{notesError}</p> : null}
+          {/* Every new account starts here, so the account controls have to be
+              reachable before the first note exists. */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Link
+              href="/settings/api-keys"
+              className="rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0]"
+            >
+              API keys
+            </Link>
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0]"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
       </main>
     );
@@ -842,10 +675,17 @@ export function ScholiaStudio() {
                   className="min-w-0 border-0 bg-transparent text-2xl font-semibold tracking-tight text-[#1d1813] outline-none placeholder:text-[#978e82]"
                 />
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/settings/api-keys"
+                    className="rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0]"
+                  >
+                    API keys
+                  </Link>
                   <button
                     type="button"
-                    onClick={handleSignOut}
+                    onClick={() => void handleSignOut()}
+                    title={principal?.email ? `Signed in as ${principal.email}` : undefined}
                     className="rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0]"
                   >
                     Sign out
@@ -912,6 +752,9 @@ export function ScholiaStudio() {
             ) : (
               <span className="text-[#988c7c]">No verses added yet.</span>
             )}
+            {verseError ? (
+              <p className="w-full text-sm text-[#a53e1f]">{verseError}</p>
+            ) : null}
           </div>
 
           {!isDesktopLayout && selectedReferenceLabel ? (
@@ -933,7 +776,7 @@ export function ScholiaStudio() {
           <div className="relative h-full flex-shrink-0" style={{ width: contextSidebarWidth }}>
             <ContextRail
               selectedReferenceLabel={selectedReferenceLabel}
-              verseLines={getVersePreviewLinesFromContext(contextResult.data)}
+              verseLines={contextResult.data?.verses ?? []}
               contextError={contextResult.error}
               context={contextBody}
               activeTab={activeTab}
@@ -1018,7 +861,7 @@ export function ScholiaStudio() {
           <div className="fixed inset-y-0 right-0 z-50 w-[90vw] max-w-[360px] shadow-xl">
             <ContextRail
               selectedReferenceLabel={selectedReferenceLabel}
-              verseLines={getVersePreviewLinesFromContext(contextResult.data)}
+              verseLines={contextResult.data?.verses ?? []}
               contextError={contextResult.error}
               context={contextBody}
               activeTab={activeTab}
@@ -1219,7 +1062,7 @@ function ContextRail({
   onResizeStart,
 }: {
   selectedReferenceLabel: string | null;
-  verseLines: VersePreviewLine[];
+  verseLines: NormalizedVerse[];
   contextError: string | null;
   context: React.ReactNode;
   activeTab: ContextTabKey;
@@ -1292,8 +1135,8 @@ function ContextRail({
             {verseLines.length > 0 ? (
               <div className="space-y-3">
                 {verseLines.map((verseLine) => (
-                  <p key={verseLine.key}>
-                    <span className="mr-2 align-top text-[0.72rem] font-semibold text-[#c26b1f]">{verseLine.verseNumber}</span>
+                  <p key={verseLine.id}>
+                    <span className="mr-2 align-top text-[0.72rem] font-semibold text-[#c26b1f]">{verseLine.verse}</span>
                     {verseLine.text}
                   </p>
                 ))}
@@ -1346,458 +1189,66 @@ function ContextRail({
   );
 }
 
-function renderContextBody(activeTab: ContextTabKey, context: VerseContext, lexiconDetails: LexiconDetailsState) {
-  if (activeTab === "lexicon") {
-    const verseOrderIndex = buildVerseOrderIndex(context);
-
-    return (
-      <div className="space-y-3">
-        {context.lexicon.map((entry) => {
-          const detailState = lexiconDetails[entry.strongs_id];
-          const detail = detailState?.data;
-          const definitionSource = detail?.definition || entry.definition;
-          const occurrences = (detail?.occurrences ?? []).slice().sort((left, right) => {
-            return compareOccurrencesByVerseOrder(left, right, verseOrderIndex);
-          });
-          const meaning = buildLexiconMeaningPresentation(definitionSource, occurrences);
-
-          return (
-            <section key={entry.strongs_id} className="rounded-[18px] border border-black/6 bg-[#fff8f2] p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">{entry.strongs_id}</p>
-                  <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{entry.word}</h4>
-                </div>
-                <div className="flex flex-col items-end gap-1">
-                  <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#6a5a4a]">
-                    {entry.transliteration}
-                  </span>
-                  <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#b06b36]">
-                    {entry.strongs_id.startsWith("G") ? "Greek" : "Hebrew"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-3 rounded-[16px] bg-white/80 px-3 py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#b06b36]">{meaning.label}</p>
-                  <span className="rounded-full bg-[#f6eadb] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8f6d49]">
-                    {meaning.confidence}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm leading-6 text-[#3e352c]">{meaning.headline}</p>
-              </div>
-
-              {meaning.senses.length > 0 ? (
-                <ul className="mt-3 space-y-1.5 rounded-[14px] bg-white/80 px-3 py-3 text-sm leading-6 text-[#4a3d30]">
-                  {meaning.senses.map((sense) => (
-                    <li key={`${entry.strongs_id}-${sense.slice(0, 24)}`} className="flex gap-2">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#db6700]" />
-                      <span>{sense}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-
-              <div className="mt-3 rounded-[14px] border border-black/8 bg-white/70 px-3 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7b6d5c]">Occurrences</p>
-                {detailState?.loading ? (
-                  <p className="mt-2 text-xs text-[#7f7367]">Loading examples...</p>
-                ) : detailState?.error ? (
-                  <p className="mt-2 text-xs text-[#a53e1f]">{detailState.error}</p>
-                ) : occurrences.length > 0 ? (
-                  <ul className="mt-2 space-y-2">
-                    {occurrences.slice(0, 5).map((occurrence) => (
-                      <li
-                        key={`${entry.strongs_id}-${occurrence.verse_id}-${occurrence.word_order}`}
-                        className="rounded-[10px] bg-[#fffaf4] px-2.5 py-2 text-xs text-[#5d5044]"
-                      >
-                        <p className="font-semibold text-[#7b6045]">{formatReferenceLabel(occurrence.verse_id)}</p>
-                        <p className="mt-0.5">
-                          {occurrence.surface_word}
-                          {occurrence.english_gloss ? ` - ${occurrence.english_gloss}` : ""}
-                        </p>
-                        <p className="mt-0.5 text-[#8f8171]">Word order: {occurrence.word_order}</p>
-                        <p className="mt-0.5 text-[#8f8171]">
-                          {occurrence.morph_code}
-                          {occurrence.manuscript_type ? ` • ${occurrence.manuscript_type}` : ""}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-xs text-[#7f7367]">No occurrence examples available yet.</p>
-                )}
-              </div>
-
-              <details className="mt-3 rounded-[14px] border border-black/8 bg-white/60 px-3 py-2 text-xs text-[#6f6458]">
-                <summary className="cursor-pointer font-medium text-[#7a6d5f]">Show raw lexical entry</summary>
-                <p className="mt-2 whitespace-pre-wrap leading-5 text-[#5f554b]">{definitionSource}</p>
-              </details>
-            </section>
-          );
-        })}
-      </div>
-    );
-  }
-
-  if (activeTab === "geography") {
-    return (
-      <div className="space-y-3">
-        {context.locations.length > 0 ? (
-          context.locations.map((location) => {
-            const sourceHtml = formatStructuredTextHtml(location.source_info);
-            const sourceReferences = extractLinkedReferences(location.source_info).slice(0, 20);
-
-            return (
-              <section key={location.id} className="overflow-hidden rounded-[18px] border border-black/6 bg-[#fff8f2]">
-                {location.image_url ? (
-                  <Image
-                    src={location.image_url}
-                    alt={location.name}
-                    width={640}
-                    height={256}
-                    className="h-32 w-full object-cover"
-                    unoptimized
-                  />
-                ) : null}
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">
-                        {location.modern_name || "Unknown modern name"}
-                      </p>
-                      <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{location.name}</h4>
-                    </div>
-                    <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#6a5a4a]">
-                      {location.feature_type || "Location"}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#7b6045]">
-                      ID: {location.id}
-                    </span>
-                    {location.geometry_type ? (
-                      <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#7b6045]">
-                        {location.geometry_type}
-                      </span>
-                    ) : null}
-                    {location.modern_name ? (
-                      <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#7b6045]">
-                        Modern: {location.modern_name}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-[#6f6458]">
-                    <div className="rounded-[14px] bg-white px-3 py-2">
-                      <p className="text-[#a09082]">Latitude</p>
-                      <p className="mt-1 font-medium text-[#241d17]">{formatCoordinate(location.latitude, "lat")}</p>
-                    </div>
-                    <div className="rounded-[14px] bg-white px-3 py-2">
-                      <p className="text-[#a09082]">Longitude</p>
-                      <p className="mt-1 font-medium text-[#241d17]">{formatCoordinate(location.longitude, "lng")}</p>
-                    </div>
-                  </div>
-
-                  {sourceReferences.length > 0 ? (
-                    <div className="mt-3 rounded-[14px] border border-black/8 bg-white/70 px-3 py-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7b6d5c]">References mentioned</p>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {sourceReferences.map((reference) => (
-                          <span
-                            key={`${location.id}-${reference}`}
-                            className="rounded-full bg-[#fff6ec] px-2.5 py-1 text-[11px] font-medium text-[#7b6045]"
-                          >
-                            {reference}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <div className="mt-3 grid grid-cols-1 gap-2 text-xs text-[#6f6458]">
-                    {location.source_info ? (
-                      <div className="rounded-[14px] bg-white px-3 py-2">
-                        <p className="text-[#a09082]">Source Info Length</p>
-                        <p className="mt-1 font-medium text-[#241d17]">{location.source_info.length} chars</p>
-                      </div>
-                    ) : null}
-                    {location.image_author ? (
-                      <div className="rounded-[14px] bg-white px-3 py-2">
-                        <p className="text-[#a09082]">Image Author</p>
-                        <p className="mt-1 font-medium text-[#241d17]">{location.image_author}</p>
-                      </div>
-                    ) : null}
-                    {location.image_file ? (
-                      <div className="rounded-[14px] bg-white px-3 py-2">
-                        <p className="text-[#a09082]">Image File</p>
-                        <p className="mt-1 break-all font-medium text-[#241d17]">{location.image_file}</p>
-                      </div>
-                    ) : null}
-                  </div>
-
-                  <div className="mt-3 rounded-[14px] border border-black/8 bg-white/70 px-3 py-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7b6d5c]">Source Notes</p>
-                    {sourceHtml ? (
-                      <div
-                        className="structured-text mt-2 text-sm leading-6 text-[#4a3d30]"
-                        dangerouslySetInnerHTML={{ __html: sourceHtml }}
-                      />
-                    ) : (
-                      <p className="mt-2 text-sm text-[#7f7367]">No source notes available.</p>
-                    )}
-                  </div>
-
-                  {location.credit_url ? (
-                    <a
-                      href={location.credit_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-3 inline-flex text-xs font-medium text-[#b06b36]"
-                    >
-                      Image credit
-                    </a>
-                  ) : null}
-                </div>
-              </section>
-            );
-          })
-        ) : (
-          <EmptyContextCard
-            title="No geography context"
-            description="This verse does not currently have linked locations in the dataset."
-          />
-        )}
-      </div>
-    );
-  }
-
-  if (activeTab === "history") {
-    return (
-      <div className="space-y-3">
-        {context.groups.length > 0 ? (
-          context.groups.map((group) => (
-            <section key={group.id} className="rounded-[18px] border border-black/6 bg-[#fff8f2] p-4">
-              <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">Group</p>
-              <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{group.name}</h4>
-            </section>
-          ))
-        ) : (
-          <EmptyContextCard title="No group history" description="This verse has no group records in the current dataset." />
-        )}
-      </div>
-    );
-  }
-
-  if (activeTab === "people") {
-    return (
-      <div className="space-y-3">
-        {context.people.length > 0 ? (
-          context.people.map((person) => {
-            const dictionaryHtml = formatStructuredTextHtml(person.dictionary_text);
-            const dictionaryReferences = extractLinkedReferences(person.dictionary_text).slice(0, 20);
-
-            return (
-              <section key={person.id} className="rounded-[18px] border border-black/6 bg-[#fff8f2] p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">{person.lookup_name}</p>
-                    <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{person.name}</h4>
-                  </div>
-                  <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#6a5a4a]">
-                    {person.gender || "Unknown"}
-                  </span>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#7b6045]">ID: {person.id}</span>
-                  {person.slug ? (
-                    <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#7b6045]">Slug: {person.slug}</span>
-                  ) : null}
-                </div>
-
-                <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-[#6f6458]">
-                  <div className="rounded-[14px] bg-white px-3 py-2">
-                    <p className="text-[#a09082]">Birth</p>
-                    <p className="mt-1 font-medium text-[#241d17]">{formatHistoricalYear(person.birth_year)}</p>
-                  </div>
-                  <div className="rounded-[14px] bg-white px-3 py-2">
-                    <p className="text-[#a09082]">Death</p>
-                    <p className="mt-1 font-medium text-[#241d17]">{formatHistoricalYear(person.death_year)}</p>
-                  </div>
-                </div>
-
-                <div className="mt-3 rounded-[14px] bg-white px-3 py-2 text-xs text-[#6f6458]">
-                  <p className="text-[#a09082]">Lookup Name</p>
-                  <p className="mt-1 font-medium text-[#241d17]">{person.lookup_name || "—"}</p>
-                </div>
-
-                {dictionaryReferences.length > 0 ? (
-                  <div className="mt-3 rounded-[14px] border border-black/8 bg-white/70 px-3 py-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7b6d5c]">References mentioned</p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {dictionaryReferences.map((reference) => (
-                        <span
-                          key={`${person.id}-${reference}`}
-                          className="rounded-full bg-[#fff6ec] px-2.5 py-1 text-[11px] font-medium text-[#7b6045]"
-                        >
-                          {reference}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-
-                <div className="mt-3 rounded-[14px] border border-black/8 bg-white/70 px-3 py-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7b6d5c]">Dictionary Entry</p>
-                  {dictionaryHtml ? (
-                    <div
-                      className="structured-text mt-2 text-sm leading-6 text-[#4a3d30]"
-                      dangerouslySetInnerHTML={{ __html: dictionaryHtml }}
-                    />
-                  ) : (
-                    <p className="mt-2 text-sm text-[#7f7367]">No dictionary entry available.</p>
-                  )}
-                </div>
-              </section>
-            );
-          })
-        ) : (
-          <EmptyContextCard
-            title="No people context"
-            description="This verse does not currently have linked people entries."
-          />
-        )}
-      </div>
-    );
-  }
-
-  if (activeTab === "events") {
-    return (
-      <div className="space-y-3">
-        {context.events.map((event) => (
-          <section key={event.id} className="rounded-[18px] border border-black/6 bg-[#fff8f2] p-4">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">Event</p>
-            <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{event.title}</h4>
-            <div className="mt-3 flex flex-wrap gap-2 text-xs text-[#6f6458]">
-              <span className="rounded-full bg-white px-2.5 py-1 font-medium">{event.start_date}</span>
-              <span className="rounded-full bg-white px-2.5 py-1 font-medium">{event.duration}</span>
-            </div>
-          </section>
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-2">
-      {context.cross_references.length > 0 ? (
-        context.cross_references.map((reference) => (
-          <div
-            key={reference}
-            className="rounded-[18px] border border-black/6 bg-[#fff8f0] px-4 py-3 text-sm text-[#4e4133]"
-          >
-            {formatReferenceLabel(reference)}
-          </div>
-        ))
-      ) : (
-        <EmptyContextCard
-          title="No cross references"
-          description="This verse does not currently have linked cross references."
-        />
-      )}
-    </div>
-  );
-}
-
-function buildVerseOrderIndex(context: VerseContext): Map<string, number> {
-  const index = new Map<string, number>();
-
-  if ("verses" in context && Array.isArray(context.verses) && context.verses.length > 0) {
-    context.verses.forEach((verse, order) => {
-      index.set(verse.id, order);
-    });
-
-    return index;
-  }
-
-  if ("verse" in context && context.verse) {
-    index.set(context.verse.id, 0);
-  }
-
-  return index;
-}
-
-function compareOccurrencesByVerseOrder(
-  left: LexiconOccurrence,
-  right: LexiconOccurrence,
-  verseOrderIndex: Map<string, number>,
-): number {
-  const leftRank = verseOrderIndex.get(left.verse_id);
-  const rightRank = verseOrderIndex.get(right.verse_id);
-
-  if (leftRank !== undefined && rightRank !== undefined && leftRank !== rightRank) {
-    return leftRank - rightRank;
-  }
-
-  if (leftRank !== undefined && rightRank === undefined) {
-    return -1;
-  }
-
-  if (leftRank === undefined && rightRank !== undefined) {
-    return 1;
-  }
-
-  const leftReferenceOrder = getReferenceSortKey(left.verse_id);
-  const rightReferenceOrder = getReferenceSortKey(right.verse_id);
-
-  if (leftReferenceOrder.chapter !== rightReferenceOrder.chapter) {
-    return leftReferenceOrder.chapter - rightReferenceOrder.chapter;
-  }
-
-  if (leftReferenceOrder.verse !== rightReferenceOrder.verse) {
-    return leftReferenceOrder.verse - rightReferenceOrder.verse;
-  }
-
-  if (left.verse_id !== right.verse_id) {
-    return left.verse_id.localeCompare(right.verse_id);
-  }
-
-  return left.word_order - right.word_order;
-}
-
-function getReferenceSortKey(verseId: string): { chapter: number; verse: number } {
-  const parts = verseId.split(".");
-
-  if (parts.length !== 3) {
-    return { chapter: Number.MAX_SAFE_INTEGER, verse: Number.MAX_SAFE_INTEGER };
-  }
-
-  const chapter = Number(parts[1]);
-  const versePart = parts[2].split("-")[0];
-  const verse = Number(versePart);
-
-  return {
-    chapter: Number.isFinite(chapter) ? chapter : Number.MAX_SAFE_INTEGER,
-    verse: Number.isFinite(verse) ? verse : Number.MAX_SAFE_INTEGER,
-  };
-}
-
-function EmptyContextCard({
-  title,
-  description,
+/**
+ * Chooses which context tab to render. Each tab owns its own layout and is
+ * memoized, so switching tabs or reloading one dataset does not re-render the
+ * others.
+ */
+function ContextPanel({
+  activeTab,
+  context,
+  isLoading,
+  lexiconDetails,
+  onSelectVerse,
 }: {
-  title: string;
-  description: string;
+  activeTab: ContextTabKey;
+  context: NormalizedVerseContext | null;
+  isLoading: boolean;
+  lexiconDetails: LexiconDetailsState;
+  onSelectVerse: (verseId: string) => void;
 }) {
-  return (
-    <div className="rounded-[18px] border border-dashed border-[#e2d8ca] bg-[#fffdf9] p-4 text-sm text-[#6f6458]">
-      <p className="font-semibold text-[#241d17]">{title}</p>
-      <p className="mt-2 leading-6">{description}</p>
-    </div>
-  );
+  if (!context) {
+    return (
+      <EmptyContextCard
+        title={isLoading ? "Loading context" : "No context data"}
+        description={
+          isLoading
+            ? "Fetching the verse study data now."
+            : "Select a verse to load its lexicon, people, geography, and related references."
+        }
+      />
+    );
+  }
+
+  switch (activeTab) {
+    case "lexicon":
+      return (
+        <LexiconTab
+          entries={context.lexicon}
+          analysis={context.analysis}
+          verses={context.verses}
+          lexiconDetails={lexiconDetails}
+        />
+      );
+    case "geography":
+      return (
+        <GeographyTab locations={context.locations} mappableLocations={context.mappableLocations} />
+      );
+    case "history":
+      return <HistoryTab groups={context.groups} people={context.people} counts={context.counts} />;
+    case "people":
+      return <PeopleTab people={context.people} counts={context.counts} />;
+    case "events":
+      return <EventsTab events={context.events} />;
+    case "crossReferences":
+      return (
+        <CrossReferencesTab
+          crossReferences={context.crossReferences}
+          counts={context.counts}
+          onSelectReference={onSelectVerse}
+        />
+      );
+  }
 }
 
 function formatDate(value: string) {
@@ -1805,296 +1256,4 @@ function formatDate(value: string) {
     month: "short",
     day: "numeric",
   }).format(new Date(value));
-}
-
-function formatHistoricalYear(value: number): string {
-  if (!Number.isFinite(value) || value === 0) {
-    return "—";
-  }
-
-  if (value < 0) {
-    return `${Math.abs(value)} BCE`;
-  }
-
-  return `${value} CE`;
-}
-
-function formatCoordinate(value: number | undefined, axis: "lat" | "lng"): string {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    return "—";
-  }
-
-  const absolute = Math.abs(value).toFixed(4);
-
-  if (axis === "lat") {
-    return `${absolute} ${value >= 0 ? "N" : "S"}`;
-  }
-
-  return `${absolute} ${value >= 0 ? "E" : "W"}`;
-}
-
-function cleanDictionaryText(value: string): string {
-  return value
-    .replace(/\[([^\]]+)]\([^)]*\)/g, "$1")
-    .replace(/\.{2,}/g, ".")
-    .trim();
-}
-
-function formatStructuredTextHtml(value: string): string {
-  const cleaned = cleanDictionaryText(value).replace(/\r\n/g, "\n");
-
-  if (!cleaned) {
-    return "";
-  }
-
-  const paragraphs = cleaned
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
-
-  const blocks = paragraphs.length > 0 ? paragraphs : cleaned.split(/\n+/).map((paragraph) => paragraph.trim()).filter(Boolean);
-
-  return blocks
-    .map((paragraph) => {
-      const normalizedWhitespace = paragraph.replace(/\s+/g, " ");
-      const escaped = escapeHtml(normalizedWhitespace);
-      const withReferences = escaped.replace(
-        /\(?((?:[1-3]\s*)?[A-Z][a-z]{1,6}\.?(?:\s+[A-Z][a-z]{1,6}\.?)?\s+\d+:\d+(?:-\d+)?(?:,\s*\d+(?:-\d+)?)*(?:;\s*\d+:\d+(?:-\d+)?(?:,\s*\d+(?:-\d+)?)*)*)\)?/g,
-        (match) => `<sup class="structured-reference">${match}</sup>`,
-      );
-      const withStyledSeparators = withReferences.replace(
-        /(<sup class="structured-reference">[^<]+<\/sup>)(;)/g,
-        '$1<sup class="structured-reference-separator">$2</sup>',
-      );
-
-      return `<p>${withStyledSeparators}</p>`;
-    })
-    .join("");
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function extractLinkedReferences(dictionaryText: string): string[] {
-  const references = new Set<string>();
-  const bracketed = dictionaryText.match(/\[([^\]]+)]/g) ?? [];
-
-  for (const match of bracketed) {
-    const cleaned = match.replace(/^\[|]$/g, "").trim();
-
-    if (/\d/.test(cleaned) && /[A-Za-z]/.test(cleaned)) {
-      references.add(cleaned);
-    }
-  }
-
-  return Array.from(references);
-}
-
-function normalizeLexiconText(value: string): string {
-  return value
-    .replace(/\[[^\]]*]/g, " ")
-    .replace(/__+/g, " ")
-    .replace(/\(\s*[?,.;:]+\s*\)/g, "")
-    .replace(/\b(?:[1-3]\s*)?[A-Z][a-z]{1,6}\.?(?:\s*\d+(?::\d+(?:-\d+)?)?)\b/g, "")
-    .replace(/\b(?:LXX|NT|Od|Tr|WH|Rec|cf|compare|same place)\b\.?/gi, " ")
-    .replace(/\b[IVX]+\.(?=\d)/g, "")
-    .replace(/[()]/g, " ")
-    .replace(/[:;,-]{2,}/g, ". ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function summarizeLexiconFallback(definition: string): string {
-  const cleaned = normalizeLexiconText(definition);
-  const sentenceBreak = cleaned.search(/[.;](?:\s|$)/);
-
-  if (sentenceBreak > 24) {
-    return cleaned.slice(0, sentenceBreak + 1);
-  }
-
-  return cleaned.length > 180 ? `${cleaned.slice(0, 180)}...` : cleaned;
-}
-
-function extractLexiconHighlights(definition: string): string[] {
-  const normalized = normalizeLexiconText(definition);
-  const fragments = normalized
-    .split(/(?:__+|;|—)/)
-    .map((fragment) => cleanLexiconFragment(fragment))
-    .filter(Boolean);
-
-  const highlights: string[] = [];
-
-  for (const fragment of fragments) {
-    const pieces = fragment
-      .split(/,\s*/)
-      .map((piece) => cleanLexiconClause(piece))
-      .filter(Boolean);
-
-    for (const piece of pieces) {
-      const highlight = findLexiconHighlight(piece);
-
-      if (highlight) {
-        highlights.push(highlight);
-      }
-    }
-  }
-
-  return Array.from(new Set(highlights.map((highlight) => highlight.replace(/\s+/g, " ").trim()))).slice(0, 8);
-}
-
-function buildLexiconMeaningPresentation(definition: string, occurrences: LexiconOccurrence[]) {
-  const highlights = extractLexiconHighlights(definition);
-  const fallback = summarizeLexiconFallback(definition);
-  const usageGlosses = extractUsageGlosses(occurrences);
-  const parsedHeadline = highlights[0] ?? "";
-
-  if (isReadableMeaning(parsedHeadline)) {
-    return {
-      label: "Core meaning",
-      confidence: "high",
-      headline: parsedHeadline,
-      senses: mergeUniqueMeaningItems(highlights.slice(1), usageGlosses).slice(0, 6),
-    };
-  }
-
-  if (usageGlosses.length > 0) {
-    return {
-      label: "Likely sense",
-      confidence: "medium",
-      headline: usageGlosses[0],
-      senses: mergeUniqueMeaningItems(usageGlosses.slice(1), highlights.filter(isReadableMeaning)).slice(0, 6),
-    };
-  }
-
-  return {
-    label: isReadableMeaning(fallback) ? "Working gloss" : "Raw gloss",
-    confidence: isReadableMeaning(fallback) ? "medium" : "low",
-    headline: fallback || "Definition unavailable.",
-    senses: [],
-  };
-}
-
-function extractUsageGlosses(occurrences: LexiconOccurrence[]): string[] {
-  const counts = new Map<string, { label: string; count: number }>();
-
-  for (const occurrence of occurrences) {
-    const gloss = occurrence.english_gloss.replace(/\s+/g, " ").trim();
-
-    if (!gloss) {
-      continue;
-    }
-
-    const key = gloss.toLowerCase();
-    const existing = counts.get(key);
-
-    if (existing) {
-      existing.count += 1;
-      continue;
-    }
-
-    counts.set(key, { label: gloss, count: 1 });
-  }
-
-  return Array.from(counts.values())
-    .sort((left, right) => {
-      if (left.count !== right.count) {
-        return right.count - left.count;
-      }
-
-      return left.label.localeCompare(right.label);
-    })
-    .map((item) => item.label);
-}
-
-function mergeUniqueMeaningItems(primary: string[], secondary: string[]): string[] {
-  const merged = [...primary, ...secondary]
-    .map((item) => item.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
-
-  return Array.from(new Set(merged));
-}
-
-function isReadableMeaning(value: string): boolean {
-  const text = value.replace(/\s+/g, " ").trim();
-
-  if (text.length < 3 || text.length > 140) {
-    return false;
-  }
-
-  if (/(?:\b(?:LXX|NT|Od|Tr|WH|Rec|cf|compare|same place|Trag)\b|\b[A-Z][a-z]{1,6}\.?\s*\d(?::\d+)?)\b/i.test(text)) {
-    return false;
-  }
-
-  const punctuationCount = (text.match(/[;:(){}\[\]]/g) ?? []).length;
-
-  if (punctuationCount > 2) {
-    return false;
-  }
-
-  return /[A-Za-z]/.test(text);
-}
-
-function cleanLexiconFragment(fragment: string): string {
-  return fragment
-    .replace(/^\s*(?:[IVX]+(?:\.\d+)?)\s*/i, "")
-    .replace(
-      /^\s*(?:Doric dialect|Epic dialect|Attic dialect|poetical|passive|generally|especially(?: of children)?|more commonly|frequently|rarely|absolutely|once in|with participle|with infinitive|with dative(?: of things)?|with accusative(?: of things)?|with genitive|of things|in Trag\.?|uncertain(?: in)?|so in LXX)\b[:\s,.-]*/i,
-      "",
-    )
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function cleanLexiconClause(value: string): string {
-  return value
-    .replace(/^\s*(?:passive|generally|especially(?: of children)?|more commonly|frequently|rarely|absolutely|once in|with participle|with infinitive|with dative(?: of things)?|with accusative(?: of things)?|with genitive|of things)\b[:\s,.-]*/i, "")
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function findLexiconHighlight(value: string): string | null {
-  const cleaned = value
-    .replace(/^[:;,.-]+|[:;,.-]+$/g, "")
-    .trim();
-
-  if (!cleaned || !/[A-Za-z]/.test(cleaned)) {
-    return null;
-  }
-
-  const highlightPatterns = [
-    /greet with affection/i,
-    /show affection(?: for the dead)?/i,
-    /to be regarded with affection/i,
-    /\blove\b/i,
-    /be fond of(?:,)?\s*prize(?:,)?\s*desire/i,
-    /be fond of/i,
-    /\bprize\b/i,
-    /\bdesire\b/i,
-    /be well pleased(?:,)?\s*contented/i,
-    /be content with/i,
-    /tolerate,?\s*put up with/i,
-    /persuade,?\s*entreat/i,
-    /caress,?\s*pet/i,
-    /denoting purpose or end/i,
-    /in order that/i,
-    /that,?\s*in order that/i,
-  ];
-
-  for (const pattern of highlightPatterns) {
-    const match = cleaned.match(pattern);
-
-    if (match) {
-      return match[0].replace(/\s+/g, " ").trim();
-    }
-  }
-
-  return null;
 }

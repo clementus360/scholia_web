@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { findReferenceMatches } from "@/lib/reference";
-import type { VerseContext } from "@/lib/types";
+import type { NormalizedVerseContext } from "@/lib/types";
 import "quill/dist/quill.snow.css";
 
 type RichNoteEditorProps = {
@@ -13,7 +13,7 @@ type RichNoteEditorProps = {
   onBlur: () => void;
   onSelectVerse: (verseId: string | null) => void;
   selectedVerseLabel: string | null;
-  verseContext: VerseContext | null;
+  verseContext: NormalizedVerseContext | null;
   onInsertVerseQuote: (contentHtml: string, plainText: string) => void;
 };
 
@@ -277,35 +277,27 @@ export function RichNoteEditor({
       return;
     }
 
-    // Check if this is a single verse or a verse range
-    const isRangeVerse = "verses" in context && context.verses.length > 0;
-    const isSingleVerse = "verse" in context && Boolean(context.verse) && !isRangeVerse;
-    const hasVerses = isSingleVerse || isRangeVerse;
+    // Single-verse and range contexts both arrive as a verse list.
+    const verses = context.verses;
 
-    if (!hasVerses) {
+    if (verses.length === 0) {
       return;
     }
 
     const cursorMarker = `__SCHOLIA_CURSOR_${Date.now()}__`;
 
-    // Build quote HTML based on verse type
-    let quoteHtml: string;
-    if (isSingleVerse) {
-      // Single verse
-      const verseText = context.verse?.text ?? "";
-      quoteHtml = `<blockquote class="verse-quote"><span class="verse-quote-reference">${escapeHtml(
-        label,
-      )}</span> <span class="verse-quote-text">${escapeHtml(verseText)}</span></blockquote><p>${cursorMarker}</p>`;
-    } else {
-      // Verse range - keep all verses in one inline quote block (no extra line breaks)
-      const verses = "verses" in context ? context.verses : [];
-      const versesContent = verses
-        .map((v) => `<sup class="verse-quote-number">${escapeHtml(String(v.verse))}</sup> ${escapeHtml(v.text)}`)
-        .join(" ");
-      quoteHtml = `<blockquote class="verse-quote"><span class="verse-quote-reference">${escapeHtml(
-        label,
-      )}</span> <span class="verse-quote-text">${versesContent}</span></blockquote><p>${cursorMarker}</p>`;
-    }
+    // A lone verse needs no verse numbers; a range keeps them inline so the
+    // quote stays a single block.
+    const versesContent =
+      verses.length === 1
+        ? escapeHtml(verses[0].text)
+        : verses
+            .map((v) => `<sup class="verse-quote-number">${escapeHtml(String(v.verse))}</sup> ${escapeHtml(v.text)}`)
+            .join(" ");
+
+    const quoteHtml = `<blockquote class="verse-quote"><span class="verse-quote-reference">${escapeHtml(
+      label,
+    )}</span> <span class="verse-quote-text">${versesContent}</span></blockquote><p>${cursorMarker}</p>`;
 
     const quill = quillRef.current;
     const selection = quill.getSelection(true);

@@ -24,12 +24,12 @@ const BOOKS: Array<{
   { name: "Esther", osis: "EST", aliases: ["Esth"] },
   { name: "Job", osis: "JOB", aliases: [] },
   { name: "Psalms", osis: "PSA", aliases: ["Psalm", "Psa"] },
+  { name: "Proverbs", osis: "PRO", aliases: ["Prov"] },
   { name: "Ecclesiastes", osis: "ECC", aliases: ["Eccl", "Qoh"] },
   { name: "Song of Solomon", osis: "SNG", aliases: ["Song", "Songs", "Song of Songs"] },
-  { name: "Proverbs", osis: "PRO", aliases: ["Prov"] },
-  { name: "Lamentations", osis: "LAM", aliases: ["Lam"] },
   { name: "Isaiah", osis: "ISA", aliases: ["Isa"] },
   { name: "Jeremiah", osis: "JER", aliases: ["Jer"] },
+  { name: "Lamentations", osis: "LAM", aliases: ["Lam"] },
   { name: "Ezekiel", osis: "EZK", aliases: ["Ezek"] },
   { name: "Daniel", osis: "DAN", aliases: ["Dan"] },
   { name: "Hosea", osis: "HOS", aliases: ["Hos"] },
@@ -72,6 +72,10 @@ const BOOKS: Array<{
   { name: "Jude", osis: "JUD", aliases: [] },
   { name: "Revelation", osis: "REV", aliases: ["Rev"] },
 ];
+
+// BOOKS is declared in canonical order, so its index doubles as the sort key
+// used to order cross references and any other loose OSIS reference list.
+const BOOK_ORDER = new Map(BOOKS.map((book, order) => [book.osis, order]));
 
 const BOOK_CANDIDATES = BOOKS.flatMap((book) => [book.name, ...book.aliases]);
 
@@ -157,6 +161,58 @@ export function formatReferenceLabel(reference: string): string {
   const label = resolveOsisBook(book)?.name ?? book;
 
   return `${label} ${chapter}:${verse}`;
+}
+
+export function getBookName(osis: string): string | null {
+  return resolveOsisBook(osis)?.name ?? null;
+}
+
+/**
+ * Canonical position of a book, or a value that sorts unknown books last.
+ */
+export function getBookOrder(osis: string): number {
+  return BOOK_ORDER.get(osis) ?? Number.MAX_SAFE_INTEGER;
+}
+
+export type ParsedOsisReference = {
+  osisId: string;
+  book: string;
+  bookName: string;
+  bookOrder: number;
+  chapter: number;
+  verse: number;
+  label: string;
+};
+
+/**
+ * Split an OSIS id such as `JHN.3.16` or `GEN.1.1-3` into its sortable parts.
+ * Returns null when the id does not have the expected book.chapter.verse shape.
+ */
+export function parseOsisReference(osisId: string): ParsedOsisReference | null {
+  const trimmed = osisId.trim();
+  const parts = trimmed.split(".");
+
+  if (parts.length !== 3) {
+    return null;
+  }
+
+  const [book, chapterPart, versePart] = parts;
+  const chapter = Number(chapterPart);
+  const verse = Number(versePart.split("-")[0]);
+
+  if (!book || !Number.isFinite(chapter) || !Number.isFinite(verse)) {
+    return null;
+  }
+
+  return {
+    osisId: trimmed,
+    book,
+    bookName: getBookName(book) ?? book,
+    bookOrder: getBookOrder(book),
+    chapter,
+    verse,
+    label: formatReferenceLabel(trimmed),
+  };
 }
 
 function resolveBook(candidate: string): { name: string; osis: string } | null {
