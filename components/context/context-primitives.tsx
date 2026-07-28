@@ -1,8 +1,35 @@
 "use client";
 
 import { formatStructuredTextHtml } from "@/lib/text-format";
+import { LoadingRegion, Skeleton, SkeletonCard } from "@/components/skeleton";
+import type { ContextTabKey } from "@/lib/types";
 
 /** Shared presentation pieces for the verse context tabs. */
+
+const TAB_LOADING_LABELS: Record<ContextTabKey, string> = {
+  lexicon: "Loading word meanings",
+  geography: "Loading places",
+  history: "Loading historical setting",
+  people: "Loading people",
+  events: "Loading events",
+  crossReferences: "Loading cross references",
+};
+
+/**
+ * Loading placeholder shaped like the tab it stands in for, so the layout does
+ * not jump once the real cards arrive. Each tab names what it is fetching
+ * rather than saying "loading", which is the only part a screen reader hears.
+ */
+export function ContextTabSkeleton({ tab }: { tab: ContextTabKey }) {
+  return (
+    <LoadingRegion label={TAB_LOADING_LABELS[tab]} className="space-y-3">
+      {tab === "geography" ? <Skeleton className="h-56 w-full rounded-[14px]" /> : null}
+      {Array.from({ length: tab === "lexicon" ? 2 : 3 }, (_, index) => (
+        <SkeletonCard key={index} lines={tab === "lexicon" ? 4 : 2} />
+      ))}
+    </LoadingRegion>
+  );
+}
 
 export function EmptyContextCard({ title, description }: { title: string; description: string }) {
   return (

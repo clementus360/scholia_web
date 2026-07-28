@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { createApiKey, fetchApiKeys, revokeApiKey } from "@/lib/scholia";
+import { LoadingRegion, Skeleton } from "@/components/skeleton";
 import type { ApiKey, AuthScope } from "@/lib/types";
 
 const ALL_SCOPES: AuthScope[] = ["read", "write"];
@@ -258,7 +259,21 @@ export function ApiKeysPanel() {
           {revokeError ? <p className="mt-3 text-sm text-[#a53e1f]">{revokeError}</p> : null}
 
           {isLoading ? (
-            <p className="mt-4 text-sm text-[#7e7468]">Loading keys...</p>
+            <LoadingRegion label="Loading your API keys" className="mt-4 space-y-3">
+              {Array.from({ length: 2 }, (_, index) => (
+                <div
+                  key={index}
+                  className="flex items-start justify-between gap-3 rounded-2xl border border-black/6 bg-[#fffdf9] px-4 py-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <Skeleton className="h-3.5 w-40" />
+                    <Skeleton className="mt-2 h-2.5 w-56" />
+                    <Skeleton className="mt-2 h-2.5 w-28" />
+                  </div>
+                  <Skeleton className="h-7 w-20 rounded-full" />
+                </div>
+              ))}
+            </LoadingRegion>
           ) : keys.length === 0 ? (
             <p className="mt-4 text-sm text-[#7e7468]">
               No API keys yet. Create one above to use Scholia from a script.

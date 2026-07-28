@@ -6,7 +6,15 @@ import Link from "next/link";
 export function AuthSplash({ label }: { label: string }) {
   return (
     <main className="h-dvh w-full p-0">
-      <div className="flex h-full w-full items-center justify-center rounded-none border border-black/6 bg-white/72 text-[#6d6357] backdrop-blur-md">
+      <div
+        role="status"
+        aria-busy="true"
+        className="flex h-full w-full items-center justify-center gap-3 rounded-none border border-black/6 bg-white/72 text-[#6d6357] backdrop-blur-md"
+      >
+        <span
+          aria-hidden="true"
+          className="h-2 w-2 rounded-full bg-[#db6700] motion-safe:animate-pulse"
+        />
         {label}
       </div>
     </main>

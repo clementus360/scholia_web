@@ -12,6 +12,7 @@ import type {
   ScriptLanguage,
 } from "@/lib/types";
 import { ContextCard, EmptyContextCard, Panel } from "@/components/context/context-primitives";
+import { LoadingRegion, Skeleton } from "@/components/skeleton";
 
 const MAX_SHOWN_OCCURRENCES = 5;
 
@@ -110,13 +111,23 @@ function LexiconEntryCard({
   passageTokens,
   detailState,
   verseOrder,
+  showFirstOccurrence,
 }: {
   entry: NormalizedLexiconEntry;
   passageTokens: NormalizedAnalysisToken[];
   detailState: LexiconDetailsState[string] | undefined;
   verseOrder: Map<string, number>;
+  /** Only meaningful across a range, where the order alone hides the verse. */
+  showFirstOccurrence: boolean;
 }) {
   const detail = detailState?.data;
+
+  // `passageTokens` is already in reading order, so the first one is where this
+  // word enters the passage.
+  const firstOccurrenceLabel =
+    showFirstOccurrence && passageTokens[0]
+      ? (parseOsisReference(passageTokens[0].verseId)?.label ?? null)
+      : null;
 
   const occurrences = useMemo(() => {
     return (detail?.occurrences ?? []).slice().sort((left, right) => {
@@ -140,7 +151,12 @@ function LexiconEntryCard({
     <ContextCard className="p-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">{entry.strongsId}</p>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">
+            {entry.strongsId}
+            {firstOccurrenceLabel ? (
+              <span className="ml-2 tracking-normal text-[#b06b36]">{firstOccurrenceLabel}</span>
+            ) : null}
+          </p>
           <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{entry.word || detail?.word}</h4>
         </div>
         <div className="flex flex-col items-end gap-1">
@@ -191,7 +207,16 @@ function LexiconEntryCard({
 
       <Panel title="Elsewhere in the corpus">
         {detailState?.loading ? (
-          <p className="mt-2 text-xs text-[#7f7367]">Loading occurrences...</p>
+          <LoadingRegion label={`Loading corpus occurrences of ${entry.word || entry.strongsId}`}>
+            <div className="mt-2 space-y-2">
+              {Array.from({ length: 3 }, (_, index) => (
+                <div key={index} className="rounded-[10px] bg-[#fffaf4] px-2.5 py-2">
+                  <Skeleton className="h-2.5 w-20" />
+                  <Skeleton className="mt-1.5 h-2.5 w-4/5" />
+                </div>
+              ))}
+            </div>
+          </LoadingRegion>
         ) : detailState?.error ? (
           <p className="mt-2 text-xs text-[#a53e1f]">{detailState.error}</p>
         ) : occurrences.length > 0 ? (
@@ -278,6 +303,7 @@ function LexiconTabComponent({
           passageTokens={tokensByStrongsId.get(entry.strongsId) ?? []}
           detailState={lexiconDetails[entry.strongsId]}
           verseOrder={verseOrder}
+          showFirstOccurrence={verses.length > 1}
         />
       ))}
     </div>

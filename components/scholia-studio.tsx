@@ -23,7 +23,8 @@ import type {
   NormalizedVerse,
   NormalizedVerseContext,
 } from "@/lib/types";
-import { EmptyContextCard } from "@/components/context/context-primitives";
+import { ContextTabSkeleton, EmptyContextCard } from "@/components/context/context-primitives";
+import { LoadingRegion, Skeleton, SkeletonLines } from "@/components/skeleton";
 import { CrossReferencesTab } from "@/components/context/cross-references-tab";
 import { EventsTab } from "@/components/context/events-tab";
 import { GeographyTab } from "@/components/context/geography-tab";
@@ -88,6 +89,8 @@ export function ScholiaStudio() {
   const [notesError, setNotesError] = useState<string | null>(null);
   const [verseError, setVerseError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isCreatingNote, setIsCreatingNote] = useState(false);
+  const [isDeletingNote, setIsDeletingNote] = useState(false);
   const [isNotesSidebarOpen, setIsNotesSidebarOpen] = useState(false);
   const [isContextSidebarOpen, setIsContextSidebarOpen] = useState(false);
   const [isDesktopLayout, setIsDesktopLayout] = useState(false);
@@ -400,7 +403,13 @@ export function ScholiaStudio() {
   };
 
   const handleCreateNote = async () => {
+    // Without this guard an impatient double-click creates two blank notes.
+    if (isCreatingNote) {
+      return;
+    }
+
     setNotesError(null);
+    setIsCreatingNote(true);
 
     try {
       const created = await createNote();
@@ -408,15 +417,18 @@ export function ScholiaStudio() {
       setActiveNoteId(created.id);
     } catch (error) {
       setNotesError(error instanceof Error ? error.message : "Failed to create note.");
+    } finally {
+      setIsCreatingNote(false);
     }
   };
 
   const handleDeleteActiveNote = async () => {
-    if (!notePendingDeletion) {
+    if (!notePendingDeletion || isDeletingNote) {
       return;
     }
 
     setNotesError(null);
+    setIsDeletingNote(true);
 
     try {
       await deleteNote(notePendingDeletion.id);
@@ -431,6 +443,8 @@ export function ScholiaStudio() {
       setNotePendingDeletion(null);
     } catch (error) {
       setNotesError(error instanceof Error ? error.message : "Failed to delete note.");
+    } finally {
+      setIsDeletingNote(false);
     }
   };
 
@@ -600,13 +614,7 @@ export function ScholiaStudio() {
   );
 
   if (isLoadingNotes) {
-    return (
-      <main className="h-dvh w-full p-0">
-        <div className="flex h-full w-full items-center justify-center rounded-none border border-black/6 bg-white/72 text-[#6d6357] backdrop-blur-md">
-          Loading notes...
-        </div>
-      </main>
-    );
+    return <StudioSkeleton isDesktopLayout={isDesktopLayout} />;
   }
 
   if (!activeNote) {
@@ -616,10 +624,11 @@ export function ScholiaStudio() {
           <p>No notes found in the API yet.</p>
           <button
             type="button"
-            onClick={handleCreateNote}
-            className="rounded-full bg-[#db6700] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#bf5b00]"
+            onClick={() => void handleCreateNote()}
+            disabled={isCreatingNote}
+            className="rounded-full bg-[#db6700] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#bf5b00] disabled:cursor-not-allowed disabled:bg-[#d7b998]"
           >
-            Create first note
+            {isCreatingNote ? "Creating..." : "Create first note"}
           </button>
           {notesError ? <p className="text-sm text-[#a53e1f]">{notesError}</p> : null}
           {/* Every new account starts here, so the account controls have to be
@@ -656,7 +665,8 @@ export function ScholiaStudio() {
               void persistActiveNote();
               setActiveNoteId(noteId);
             }}
-            onCreateNote={handleCreateNote}
+            onCreateNote={() => void handleCreateNote()}
+            isCreatingNote={isCreatingNote}
             onToggleSidebar={() => setIsNotesSidebarOpen(false)}
             isOpen={isNotesSidebarOpen}
           />
@@ -778,6 +788,7 @@ export function ScholiaStudio() {
               selectedReferenceLabel={selectedReferenceLabel}
               verseLines={contextResult.data?.verses ?? []}
               contextError={contextResult.error}
+              isLoading={contextResult.loading}
               context={contextBody}
               activeTab={activeTab}
               onSelectTab={setActiveTab}
@@ -843,7 +854,8 @@ export function ScholiaStudio() {
                 setActiveNoteId(noteId);
                 setIsNotesSidebarOpen(false);
               }}
-              onCreateNote={handleCreateNote}
+              onCreateNote={() => void handleCreateNote()}
+            isCreatingNote={isCreatingNote}
               onToggleSidebar={() => setIsNotesSidebarOpen(false)}
               isOpen={isNotesSidebarOpen}
             />
@@ -863,6 +875,7 @@ export function ScholiaStudio() {
               selectedReferenceLabel={selectedReferenceLabel}
               verseLines={contextResult.data?.verses ?? []}
               contextError={contextResult.error}
+              isLoading={contextResult.loading}
               context={contextBody}
               activeTab={activeTab}
               onSelectTab={setActiveTab}
@@ -879,10 +892,70 @@ export function ScholiaStudio() {
       {notePendingDeletion ? (
         <DeleteNoteModal
           noteTitle={notePendingDeletion.title}
+          isDeleting={isDeletingNote}
           onCancel={() => setNotePendingDeletion(null)}
           onConfirm={() => void handleDeleteActiveNote()}
         />
       ) : null}
+    </main>
+  );
+}
+
+/**
+ * Stands in for the whole studio while the first note list loads. It mirrors
+ * the real three-column layout rather than showing a centred spinner, so the
+ * page does not visibly reassemble itself when the notes land.
+ */
+function StudioSkeleton({ isDesktopLayout }: { isDesktopLayout: boolean }) {
+  return (
+    <main className="h-dvh w-full p-0">
+      <LoadingRegion
+        label="Loading your notes"
+        className="flex h-full w-full flex-col overflow-hidden bg-white/72 backdrop-blur-md lg:flex-row"
+      >
+        {isDesktopLayout ? (
+          <aside className="h-full w-65 shrink-0 bg-white px-4 py-5">
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="mt-4 h-11 w-full rounded-full" />
+            <div className="mt-6 space-y-2">
+              {Array.from({ length: 5 }, (_, index) => (
+                <div key={index} className="rounded-lg px-3 py-3">
+                  <Skeleton className="h-3.5 w-3/4" />
+                  <Skeleton className="mt-2 h-3 w-full" />
+                  <Skeleton className="mt-3 h-2.5 w-14" />
+                </div>
+              ))}
+            </div>
+          </aside>
+        ) : null}
+
+        <section className="flex min-w-0 flex-1 flex-col bg-[#fcfaf7] px-5 py-5 lg:px-7 lg:py-6">
+          <Skeleton className="h-2.5 w-28" />
+          <Skeleton className="mt-3 h-7 w-2/5" />
+          <SkeletonLines count={2} className="mt-4" />
+          <div className="mt-5 flex-1 rounded-md border border-black/6 bg-white/80 p-4">
+            <SkeletonLines count={5} />
+          </div>
+          <Skeleton className="mt-4 h-12 w-full rounded-md" />
+        </section>
+
+        {isDesktopLayout ? (
+          <aside className="h-full w-90 shrink-0 border-l border-black/6 bg-white px-4 py-5">
+            <div className="rounded-3xl border border-black/6 bg-[#fffdf9] p-4">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="mt-4 h-8 w-2/3" />
+              <div className="mt-4 rounded-[14px] bg-[#fae7d2] px-4 py-3">
+                <SkeletonLines count={3} />
+              </div>
+            </div>
+            <div className="mt-6 grid grid-cols-2 gap-2">
+              {Array.from({ length: 6 }, (_, index) => (
+                <Skeleton key={index} className="h-12 rounded-md" />
+              ))}
+            </div>
+          </aside>
+        ) : null}
+      </LoadingRegion>
     </main>
   );
 }
@@ -923,10 +996,12 @@ function SidebarToggleIcon({ side, isOpen }: { side: "left" | "right"; isOpen: b
 
 function DeleteNoteModal({
   noteTitle,
+  isDeleting,
   onCancel,
   onConfirm,
 }: {
   noteTitle: string;
+  isDeleting: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -943,16 +1018,18 @@ function DeleteNoteModal({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full border border-black/8 bg-white px-4 py-2 text-sm font-medium text-[#5e5449] transition hover:bg-[#f8f5f0]"
+            disabled={isDeleting}
+            className="rounded-full border border-black/8 bg-white px-4 py-2 text-sm font-medium text-[#5e5449] transition hover:bg-[#f8f5f0] disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-full bg-[#b63b1f] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#9f3219]"
+            disabled={isDeleting}
+            className="rounded-full bg-[#b63b1f] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#9f3219] disabled:cursor-not-allowed disabled:bg-[#d3a496]"
           >
-            Delete note
+            {isDeleting ? "Deleting..." : "Delete note"}
           </button>
         </div>
       </div>
@@ -968,6 +1045,7 @@ function NotesSidebar({
   onCreateNote,
   onToggleSidebar,
   isOpen,
+  isCreatingNote,
 }: {
   notes: LocalNote[];
   activeNoteId: number;
@@ -976,6 +1054,7 @@ function NotesSidebar({
   onCreateNote: () => void;
   onToggleSidebar: () => void;
   isOpen: boolean;
+  isCreatingNote: boolean;
 }) {
   return (
     <aside className="h-full w-full rounded-none bg-white px-4 py-4 lg:w-65 lg:px-4 lg:py-5 lg:overflow-y-auto">
@@ -995,10 +1074,11 @@ function NotesSidebar({
       <button
         type="button"
         onClick={onCreateNote}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#db6700] text-sm font-medium text-white transition hover:bg-[#bf5b00]"
+        disabled={isCreatingNote}
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#db6700] text-sm font-medium text-white transition hover:bg-[#bf5b00] disabled:cursor-not-allowed disabled:bg-[#d7b998]"
       >
         <span aria-hidden>✎</span>
-        Add Note
+        {isCreatingNote ? "Adding..." : "Add Note"}
       </button>
 
       <div className="mt-6 space-y-4">
@@ -1051,6 +1131,7 @@ function ContextRail({
   selectedReferenceLabel,
   verseLines,
   contextError,
+  isLoading,
   context,
   activeTab,
   onSelectTab,
@@ -1064,6 +1145,7 @@ function ContextRail({
   selectedReferenceLabel: string | null;
   verseLines: NormalizedVerse[];
   contextError: string | null;
+  isLoading: boolean;
   context: React.ReactNode;
   activeTab: ContextTabKey;
   onSelectTab: (tab: ContextTabKey) => void;
@@ -1132,7 +1214,11 @@ function ContextRail({
           <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#17120e]">{selectedReferenceLabel}</h2>
 
           <div className="mt-4 rounded-[14px] bg-[#fae7d2] px-4 py-3 text-sm leading-6 text-[#3c2d1f]">
-            {verseLines.length > 0 ? (
+            {isLoading ? (
+              <LoadingRegion label={`Loading ${selectedReferenceLabel}`}>
+                <SkeletonLines count={3} />
+              </LoadingRegion>
+            ) : verseLines.length > 0 ? (
               <div className="space-y-3">
                 {verseLines.map((verseLine) => (
                   <p key={verseLine.id}>
@@ -1207,15 +1293,18 @@ function ContextPanel({
   lexiconDetails: LexiconDetailsState;
   onSelectVerse: (verseId: string) => void;
 }) {
+  // Loading deliberately wins over stale data. `contextResult` holds on to the
+  // previous verse's payload while the next request is in flight, and showing
+  // John 3:16's words beneath a John 3:17 heading is worse than showing none.
+  if (isLoading) {
+    return <ContextTabSkeleton tab={activeTab} />;
+  }
+
   if (!context) {
     return (
       <EmptyContextCard
-        title={isLoading ? "Loading context" : "No context data"}
-        description={
-          isLoading
-            ? "Fetching the verse study data now."
-            : "Select a verse to load its lexicon, people, geography, and related references."
-        }
+        title="No context data"
+        description="Select a verse to load its lexicon, people, geography, and related references."
       />
     );
   }

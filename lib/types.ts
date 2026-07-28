@@ -152,8 +152,14 @@ export type NormalizedLexiconEntry = {
   transliteration: string;
   definition: string;
   language: ScriptLanguage;
-  /** Position in the server's list, which follows the order words appear. */
+  /** Position in the server's list. Only used to break ties. */
   order: number;
+  /**
+   * Index of this word's first token in the passage analysis, which is what
+   * the list is ordered by so it reads in step with the text. Null when the
+   * word has no token in the analysis at all.
+   */
+  firstTokenIndex: number | null;
 };
 
 export type NormalizedCrossReference = {

@@ -337,6 +337,8 @@ function normalizeLexiconEntry(value: unknown, index: number): NormalizedLexicon
     definition: asString(value.definition),
     language: resolveScriptLanguage(strongsId),
     order: index,
+    // Resolved by `orderLexiconByText` once the analysis tokens are known.
+    firstTokenIndex: null,
   };
 }
 
@@ -386,12 +388,97 @@ export function normalizeAnalysisToken(
   };
 }
 
+/**
+ * Canonical order for two OSIS verse ids.
+ *
+ * A plain string compare is wrong here: "JHN.3.10" sorts before "JHN.3.9"
+ * because it compares "1" against "9" character by character. Ids are parsed
+ * into book, chapter and verse numbers instead, and a string compare is only
+ * the last resort for ids that do not parse.
+ */
+export function compareVerseIds(left: string, right: string): number {
+  if (left === right) {
+    return 0;
+  }
+
+  const leftRef = parseOsisReference(left);
+  const rightRef = parseOsisReference(right);
+
+  if (leftRef && rightRef) {
+    if (leftRef.bookOrder !== rightRef.bookOrder) {
+      return leftRef.bookOrder - rightRef.bookOrder;
+    }
+
+    if (leftRef.chapter !== rightRef.chapter) {
+      return leftRef.chapter - rightRef.chapter;
+    }
+
+    return leftRef.verse - rightRef.verse;
+  }
+
+  // Ids that parse are sortable, so they lead; the rest keep a stable order.
+  if (leftRef) {
+    return -1;
+  }
+
+  if (rightRef) {
+    return 1;
+  }
+
+  return left.localeCompare(right);
+}
+
 export function compareTokens(left: NormalizedAnalysisToken, right: NormalizedAnalysisToken): number {
-  if (left.verseId !== right.verseId) {
-    return left.verseId.localeCompare(right.verseId);
+  const byVerse = compareVerseIds(left.verseId, right.verseId);
+
+  if (byVerse !== 0) {
+    return byVerse;
   }
 
   return left.wordOrder - right.wordOrder;
+}
+
+/**
+ * Orders lexicon entries by where each word first appears in the passage, so
+ * the list can be read alongside the text instead of in whatever order the API
+ * happened to return them.
+ *
+ * `analysis` must already be sorted into reading order. Words with no token in
+ * the analysis cannot be placed against the text, so they keep their original
+ * relative order and follow everything that can.
+ */
+function orderLexiconByText(
+  entries: NormalizedLexiconEntry[],
+  analysis: NormalizedAnalysisToken[],
+): NormalizedLexiconEntry[] {
+  const firstAppearance = new Map<string, number>();
+
+  analysis.forEach((token, index) => {
+    if (token.strongsId && !firstAppearance.has(token.strongsId)) {
+      firstAppearance.set(token.strongsId, index);
+    }
+  });
+
+  return entries
+    .map((entry) => ({
+      ...entry,
+      firstTokenIndex: firstAppearance.get(entry.strongsId) ?? null,
+    }))
+    .sort((left, right) => {
+      if (left.firstTokenIndex === null || right.firstTokenIndex === null) {
+        if (left.firstTokenIndex === right.firstTokenIndex) {
+          return left.order - right.order;
+        }
+
+        return left.firstTokenIndex === null ? 1 : -1;
+      }
+
+      if (left.firstTokenIndex !== right.firstTokenIndex) {
+        return left.firstTokenIndex - right.firstTokenIndex;
+      }
+
+      return left.order - right.order;
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -549,7 +636,7 @@ export function normalizeVerseContext(
     (event) => event.id,
   ).sort(compareEvents);
 
-  const lexicon = dedupeBy(
+  const lexiconEntries = dedupeBy(
     asArray(record.lexicon)
       .map((item, index) => normalizeLexiconEntry(item, index))
       .filter((item): item is NormalizedLexiconEntry => item !== null),
@@ -591,6 +678,10 @@ export function normalizeVerseContext(
     flatAnalysis.length > 0
       ? flatAnalysis
       : Object.values(analysisByVerse).flat().sort(compareTokens);
+
+  // Done here rather than in the tab so every consumer of a context payload
+  // sees the same reading order.
+  const lexicon = orderLexiconByText(lexiconEntries, analysis);
 
   const crossReferences = dedupeBy(
     asArray(pick(record, "cross_references", "crossReferences"))
