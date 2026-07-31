@@ -5,7 +5,7 @@ import Link from "next/link";
 /** Full-screen placeholder shared by loading and redirecting states. */
 export function AuthSplash({ label }: { label: string }) {
   return (
-    <main className="h-dvh w-full p-0">
+    <main className="h-[calc(100dvh-var(--site-footer-h))] w-full p-0">
       <div
         role="status"
         aria-busy="true"
@@ -36,8 +36,8 @@ export function AuthShell({
   footer?: React.ReactNode;
 }) {
   return (
-    <main className="min-h-dvh w-full p-0">
-      <div className="flex min-h-dvh w-full items-center justify-center bg-[#fcfaf7] px-4 py-6">
+    <main className="flex min-h-[calc(100dvh-var(--site-footer-h))] w-full p-0">
+      <div className="flex w-full flex-1 items-center justify-center bg-[#fcfaf7] px-4 py-6">
         <section className="w-full max-w-md rounded-[24px] border border-black/8 bg-white p-6 shadow-[0_14px_34px_rgba(97,58,12,0.12)]">
           <p className="text-xs uppercase tracking-[0.22em] text-[#b06b36]">{eyebrow}</p>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#1d1813]">{title}</h1>

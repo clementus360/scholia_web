@@ -3,6 +3,11 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  /* The site footer's exact height. Full-height screens subtract it so the
+     viewport still adds up to one screen, which keeps every nested `h-full`
+     inside the studio resolving against a real height instead of a flex
+     container that only has a min-height. Must match `SiteFooter`. */
+  --site-footer-h: 2.5rem;
 }
 
 @theme inline {
@@ -24,7 +29,10 @@ html {
 }
 
 body {
-  min-height: 100vh;
+  /* dvh, not vh: the full-height screens are sized as 100dvh minus the footer,
+     and a vh-based floor here would leave a gap under the footer on mobile
+     whenever the browser chrome is showing. */
+  min-height: 100dvh;
   background: transparent;
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
@@ -379,4 +387,62 @@ a {
 
 .ql-snow .ql-editor blockquote {
   border-left: 0 !important;
+}
+
+/* Static content pages: privacy, terms, sources & licenses.
+   Every rule is wrapped in :where() so it contributes no specificity - a
+   Tailwind utility on any element inside always wins, which is what lets the
+   credits page drop styled cards into the middle of running prose. */
+:where(.legal-prose) {
+  color: #443b31;
+  font-size: 0.95rem;
+  line-height: 1.75;
+}
+
+:where(.legal-prose) h2 {
+  margin-bottom: 0.6rem;
+  color: #1d1813;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+:where(.legal-prose) h3 {
+  margin: 1.1rem 0 0.4rem;
+  color: #1d1813;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+:where(.legal-prose) p + p,
+:where(.legal-prose) ul + p,
+:where(.legal-prose) p + ul {
+  margin-top: 0.75rem;
+}
+
+:where(.legal-prose) ul {
+  margin: 0.75rem 0;
+  padding-left: 1.15rem;
+  list-style: disc;
+}
+
+:where(.legal-prose) li + li {
+  margin-top: 0.4rem;
+}
+
+:where(.legal-prose) strong {
+  color: #1d1813;
+  font-weight: 600;
+}
+
+:where(.legal-prose) a {
+  color: #b06b36;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 120ms ease;
+}
+
+:where(.legal-prose) a:hover {
+  color: #db6700;
 }

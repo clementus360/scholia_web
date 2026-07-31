@@ -101,7 +101,16 @@ export function ScholiaStudio() {
     loading: false,
     error: null,
   });
+  // Set when the blank first note could not be created, which is the only way
+  // an account ends up with nothing to show.
+  const [firstNoteError, setFirstNoteError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  // True only once the server has answered with a list. "No notes" is a fact
+  // worth acting on; "we have not asked yet" is not.
+  const [hasLoadedNotes, setHasLoadedNotes] = useState(false);
+
   const lastSavedSnapshotRef = useRef<string>("");
+  const firstNoteRequestRef = useRef(false);
   const autosaveTimerRef = useRef<number | null>(null);
   const activeNoteRef = useRef<LocalNote | null>(null);
   const persistNoteRef = useRef<(note: LocalNote) => Promise<void>>(async () => { });
@@ -229,6 +238,8 @@ export function ScholiaStudio() {
 
     setIsLoadingNotes(true);
     setNotesError(null);
+    setFirstNoteError(null);
+    setHasLoadedNotes(false);
 
     fetchNotes()
       .then((loadedNotes) => {
@@ -236,6 +247,7 @@ export function ScholiaStudio() {
           return;
         }
 
+        setHasLoadedNotes(true);
         setNotes(loadedNotes);
 
         if (loadedNotes.length > 0) {
@@ -260,7 +272,51 @@ export function ScholiaStudio() {
     return () => {
       isActive = false;
     };
-  }, [userId]);
+  }, [userId, reloadToken]);
+
+  // An account with no notes has nothing to render, and a screen that only
+  // offers "create your first note" is a dead end asking to be clicked through.
+  // The blank note is made for the user instead, so they always land in the
+  // studio proper - on first sign-in, and again after deleting the last note.
+  useEffect(() => {
+    const needsFirstNote =
+      hasLoadedNotes && notes.length === 0 && !notesError && !firstNoteError;
+
+    // The ref, not the state, is what makes this safe: state updates land too
+    // late to stop a second run of this effect from posting a second note.
+    if (!needsFirstNote || firstNoteRequestRef.current) {
+      return;
+    }
+
+    let isActive = true;
+    firstNoteRequestRef.current = true;
+
+    createNote()
+      .then((created) => {
+        if (!isActive) {
+          return;
+        }
+
+        setNotes([created]);
+        setActiveNoteId(created.id);
+      })
+      .catch((error: unknown) => {
+        if (!isActive) {
+          return;
+        }
+
+        setFirstNoteError(
+          error instanceof Error ? error.message : "Failed to create your first note.",
+        );
+      })
+      .finally(() => {
+        firstNoteRequestRef.current = false;
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [firstNoteError, hasLoadedNotes, notes.length, notesError]);
 
   useEffect(() => {
     setSelectedVerseId(null);
@@ -613,48 +669,34 @@ export function ScholiaStudio() {
     />
   );
 
-  if (isLoadingNotes) {
+  // Loading the notes and minting the first one are the same wait as far as the
+  // user is concerned, so both sit behind the studio skeleton rather than
+  // flashing an interim screen between them.
+  const isPreparingFirstNote =
+    notes.length === 0 && !notesError && !firstNoteError;
+
+  if (isLoadingNotes || isPreparingFirstNote) {
     return <StudioSkeleton isDesktopLayout={isDesktopLayout} />;
   }
 
   if (!activeNote) {
     return (
-      <main className="h-dvh w-full p-0">
-        <div className="flex h-full w-full flex-col items-center justify-center gap-4 rounded-none border border-black/6 bg-white/72 text-[#6d6357] backdrop-blur-md">
-          <p>No notes found in the API yet.</p>
-          <button
-            type="button"
-            onClick={() => void handleCreateNote()}
-            disabled={isCreatingNote}
-            className="rounded-full bg-[#db6700] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#bf5b00] disabled:cursor-not-allowed disabled:bg-[#d7b998]"
-          >
-            {isCreatingNote ? "Creating..." : "Create first note"}
-          </button>
-          {notesError ? <p className="text-sm text-[#a53e1f]">{notesError}</p> : null}
-          {/* Every new account starts here, so the account controls have to be
-              reachable before the first note exists. */}
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Link
-              href="/settings/api-keys"
-              className="rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0]"
-            >
-              API keys
-            </Link>
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              className="rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0]"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </main>
+      <StudioUnavailable
+        message={notesError ?? firstNoteError}
+        isRetrying={isLoadingNotes}
+        onRetry={() => {
+          setNotesError(null);
+          setFirstNoteError(null);
+          setReloadToken((token) => token + 1);
+        }}
+        email={principal?.email ?? null}
+        onSignOut={() => void handleSignOut()}
+      />
     );
   }
 
   return (
-    <main className="h-dvh w-full p-0">
+    <main className="h-[calc(100dvh-var(--site-footer-h))] w-full p-0">
       <div className="flex h-full w-full flex-col overflow-hidden bg-white/72 backdrop-blur-md lg:flex-row">
         {isDesktopLayout && isNotesSidebarOpen ? (
           <NotesSidebar
@@ -669,6 +711,8 @@ export function ScholiaStudio() {
             isCreatingNote={isCreatingNote}
             onToggleSidebar={() => setIsNotesSidebarOpen(false)}
             isOpen={isNotesSidebarOpen}
+            email={principal?.email ?? null}
+            onSignOut={() => void handleSignOut()}
           />
         ) : null}
 
@@ -685,21 +729,10 @@ export function ScholiaStudio() {
                   className="min-w-0 border-0 bg-transparent text-2xl font-semibold tracking-tight text-[#1d1813] outline-none placeholder:text-[#978e82]"
                 />
 
+                {/* Status only. Account actions live at the foot of the notes
+                    sidebar, where they cannot be mistaken for pills that
+                    describe the note. */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href="/settings/api-keys"
-                    className="rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0]"
-                  >
-                    API keys
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => void handleSignOut()}
-                    title={principal?.email ? `Signed in as ${principal.email}` : undefined}
-                    className="rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0]"
-                  >
-                    Sign out
-                  </button>
                   <span className="flex items-center justify-center rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#8a7f74]">
                     Updated {formatDate(activeNote.updatedAt)}
                   </span>
@@ -855,9 +888,11 @@ export function ScholiaStudio() {
                 setIsNotesSidebarOpen(false);
               }}
               onCreateNote={() => void handleCreateNote()}
-            isCreatingNote={isCreatingNote}
+              isCreatingNote={isCreatingNote}
               onToggleSidebar={() => setIsNotesSidebarOpen(false)}
               isOpen={isNotesSidebarOpen}
+              email={principal?.email ?? null}
+              onSignOut={() => void handleSignOut()}
             />
           </div>
         </>
@@ -908,7 +943,7 @@ export function ScholiaStudio() {
  */
 function StudioSkeleton({ isDesktopLayout }: { isDesktopLayout: boolean }) {
   return (
-    <main className="h-dvh w-full p-0">
+    <main className="h-[calc(100dvh-var(--site-footer-h))] w-full p-0">
       <LoadingRegion
         label="Loading your notes"
         className="flex h-full w-full flex-col overflow-hidden bg-white/72 backdrop-blur-md lg:flex-row"
@@ -1046,6 +1081,8 @@ function NotesSidebar({
   onToggleSidebar,
   isOpen,
   isCreatingNote,
+  email,
+  onSignOut,
 }: {
   notes: LocalNote[];
   activeNoteId: number;
@@ -1055,9 +1092,13 @@ function NotesSidebar({
   onToggleSidebar: () => void;
   isOpen: boolean;
   isCreatingNote: boolean;
+  email: string | null;
+  onSignOut: () => void;
 }) {
   return (
-    <aside className="h-full w-full rounded-none bg-white px-4 py-4 lg:w-65 lg:px-4 lg:py-5 lg:overflow-y-auto">
+    // A column so the note list takes the scroll and the account block stays
+    // pinned to the bottom edge however long the list grows.
+    <aside className="flex h-full w-full flex-col rounded-none bg-white px-4 py-4 lg:w-65 lg:py-5">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-sm font-semibold text-[#2b2218]">Notes</h2>
         <button
@@ -1081,7 +1122,7 @@ function NotesSidebar({
         {isCreatingNote ? "Adding..." : "Add Note"}
       </button>
 
-      <div className="mt-6 space-y-4">
+      <div className="mt-6 flex min-h-0 flex-1 flex-col gap-4">
         <div className="flex items-center justify-between">
           <p className="text-xs uppercase tracking-[0.14em] text-[#8c7b6a]">All notes</p>
           <span className="rounded-full bg-white px-2 py-1 text-[11px] font-medium text-[#92877c]">
@@ -1089,7 +1130,7 @@ function NotesSidebar({
           </span>
         </div>
 
-        <div className="space-y-2">
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
           {notes.map((note) => {
             const selected = note.id === activeNoteId;
 
@@ -1123,7 +1164,133 @@ function NotesSidebar({
           })}
         </div>
       </div>
+
+      {/* Bleeds to the sidebar edges so the divider reads as a floor under the
+          note list rather than another card. */}
+      <div className="-mx-4 mt-4 shrink-0 border-t border-black/6 px-4 pt-3">
+        <AccountBlock email={email} onSignOut={onSignOut} />
+      </div>
     </aside>
+  );
+}
+
+/**
+ * The studio cannot open: either the notes never loaded or the blank first note
+ * could not be created. Both are genuine failures now that an empty account is
+ * filled in automatically, so this reads as a problem worth retrying rather
+ * than an ordinary empty state.
+ */
+function StudioUnavailable({
+  message,
+  isRetrying,
+  onRetry,
+  email,
+  onSignOut,
+}: {
+  message: string | null;
+  isRetrying: boolean;
+  onRetry: () => void;
+  email: string | null;
+  onSignOut: () => void;
+}) {
+  return (
+    <main className="flex min-h-[calc(100dvh-var(--site-footer-h))] w-full items-center justify-center px-4 py-6">
+      <section className="w-full max-w-md rounded-[24px] border border-black/8 bg-white p-6 shadow-[0_14px_34px_rgba(97,58,12,0.12)]">
+        <p className="text-xs uppercase tracking-[0.22em] text-[#b06b36]">Scholia Notes</p>
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#1d1813]">
+          Your notes did not open
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-[#6f6458]">
+          Nothing has been lost - the app could not reach your notes just now. Try again, and if it
+          keeps failing the server is likely down.
+        </p>
+
+        {message ? (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl border border-[#f0c5bd] bg-[#fff3ef] px-3 py-2.5 text-sm leading-6 text-[#a53e1f]"
+          >
+            {message}
+          </p>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={onRetry}
+          disabled={isRetrying}
+          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[#db6700] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#bf5b00] disabled:cursor-not-allowed disabled:bg-[#d7b998]"
+        >
+          {isRetrying ? "Trying again..." : "Try again"}
+        </button>
+
+        <div className="mt-5 border-t border-black/6 pt-4">
+          <AccountBlock email={email} onSignOut={onSignOut} />
+        </div>
+      </section>
+    </main>
+  );
+}
+
+/**
+ * Who you are signed in as, and the two things you can do about it. Kept out of
+ * the note header because a button that sits among status pills reads as one.
+ */
+function AccountBlock({ email, onSignOut }: { email: string | null; onSignOut: () => void }) {
+  const initial = email?.trim().charAt(0).toUpperCase() || "?";
+
+  // No padding of its own: the container supplies it, and the negative margins
+  // below pull each control's hover area outward so its text still lines up
+  // with everything above it.
+  return (
+    <div>
+      <div className="flex items-center gap-2.5">
+        <span
+          aria-hidden="true"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#fdebd9] text-xs font-semibold text-[#a95f24]"
+        >
+          {initial}
+        </span>
+        <p className="min-w-0 truncate text-xs text-[#6f655c]" title={email ?? undefined}>
+          {email ?? "Signed in"}
+        </p>
+      </div>
+
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <Link
+          href="/settings/api-keys"
+          className="-ml-1.5 rounded-lg px-1.5 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0] hover:text-[#3c332a]"
+        >
+          API keys
+        </Link>
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="-mr-1.5 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0] hover:text-[#a53e1f]"
+        >
+          Sign out
+          <SignOutIcon />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SignOutIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-3.5 w-3.5"
+    >
+      <path d="M6 14H3.5A1.5 1.5 0 0 1 2 12.5v-9A1.5 1.5 0 0 1 3.5 2H6" />
+      <path d="M10.5 11 14 8l-3.5-3" />
+      <path d="M14 8H6" />
+    </svg>
   );
 }
 

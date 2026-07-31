@@ -125,7 +125,7 @@ export function ApiKeysPanel() {
   };
 
   return (
-    <main className="min-h-dvh w-full bg-[#fcfaf7] px-5 py-6 lg:px-8 lg:py-8">
+    <main className="min-h-[calc(100dvh-var(--site-footer-h))] w-full bg-[#fcfaf7] px-5 py-6 lg:px-8 lg:py-8">
       <div className="mx-auto w-full max-w-3xl">
         <header>
           <p className="text-xs uppercase tracking-[0.24em] text-[#b06b36]">Settings</p>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/auth-provider";
+import { SiteFooter } from "@/components/site-footer";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -25,8 +26,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
+      {/* The body is the flex column every page's <main> stretches into, so the
+          footer can sit under the full-height studio without pushing the
+          viewport into a scroll. */}
+      <body className="min-h-dvh flex flex-col">
         <AuthProvider>{children}</AuthProvider>
+        <SiteFooter />
       </body>
     </html>
   );
