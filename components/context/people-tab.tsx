@@ -24,6 +24,16 @@ function PersonCard({ person }: { person: NormalizedPerson }) {
           {/* `lookupName` and `slug` are dataset keys ("jonah_1689"), not names,
               so they are deliberately not shown. */}
           <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{person.name}</h4>
+          {person.alsoCalled ? (
+            <p className="mt-1 text-xs text-[#8a7f74]">
+              Also called{" "}
+              {person.alsoCalled
+                .split(",")
+                .map((name) => name.trim())
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+          ) : null}
         </div>
         {person.gender ? (
           <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#6a5a4a]">

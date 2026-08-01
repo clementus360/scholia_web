@@ -45,7 +45,7 @@ const contextTabs: Array<{
 }> = [
     { key: "lexicon", label: "Lexicon", description: "Word meaning" },
     { key: "geography", label: "Geography", description: "Places and maps" },
-    { key: "history", label: "History", description: "Groups and setting" },
+    { key: "history", label: "History", description: "Date, setting and background" },
     { key: "people", label: "People", description: "Key persons" },
     { key: "events", label: "Events", description: "Timeline moments" },
     { key: "crossReferences", label: "Cross Refs", description: "Related passages" },
@@ -1491,7 +1491,17 @@ function ContextPanel({
         <GeographyTab locations={context.locations} mappableLocations={context.mappableLocations} />
       );
     case "history":
-      return <HistoryTab groups={context.groups} people={context.people} counts={context.counts} />;
+      return (
+        <HistoryTab
+          setting={context.setting}
+          world={context.world}
+          events={context.events}
+          articles={context.articles}
+          groups={context.groups}
+          people={context.people}
+          counts={context.counts}
+        />
+      );
     case "people":
       return <PeopleTab people={context.people} counts={context.counts} />;
     case "events":

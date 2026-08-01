@@ -131,11 +131,30 @@ export type NormalizedPerson = {
   deathYear: number | null;
   dictionaryText: string;
   slug: string;
+  /** Alternate names, as the dataset stores them: comma separated. */
+  alsoCalled: string;
+  birthPlace: string;
+  deathPlace: string;
+  relations: NormalizedPersonRelation[];
+};
+
+export type PersonRelationKind = "father" | "mother" | "child" | "sibling" | "partner";
+
+export type NormalizedPersonRelation = {
+  relation: PersonRelationKind;
+  id: string;
+  name: string;
 };
 
 export type NormalizedGroup = {
   id: string;
   name: string;
+};
+
+/** A neighbouring event, named but not expanded. */
+export type NormalizedEventRef = {
+  id: string;
+  title: string;
 };
 
 export type NormalizedEvent = {
@@ -144,6 +163,93 @@ export type NormalizedEvent = {
   startDate: string;
   duration: string;
   sortKey: number | null;
+  notes: string;
+  /** The larger episode this belongs to, e.g. "United Kingdom". */
+  partOf: NormalizedEventRef | null;
+  /** The event immediately before it in the dataset's chain. */
+  follows: NormalizedEventRef | null;
+  locations: NormalizedEventRef[];
+};
+
+/** One band of the traditional chronology a verse falls into. */
+export type NormalizedEra = {
+  id: string;
+  name: string;
+  startYear: number;
+  endYear: number;
+  summary: string;
+};
+
+export type NormalizedBookSetting = {
+  name: string;
+  division: string;
+  testament: string;
+  yearWritten: string;
+  placeWritten: string;
+  writers: string[];
+};
+
+/** When and where the passage sits. Every part is optional. */
+export type NormalizedSetting = {
+  yearNum: number | null;
+  era: NormalizedEra | null;
+  book: NormalizedBookSetting | null;
+  /** "verse" when dated directly, "book" when the era came from its book. */
+  eraSource: "verse" | "book" | "";
+};
+
+/** A foreign ruler in office during the passage's era. */
+export type NormalizedWorldRuler = {
+  id: string;
+  name: string;
+  title: string;
+  region: string;
+  startYear: number | null;
+  endYear: number | null;
+  note: string;
+  /** The passage's year falls inside this reign. Only ever set for the NT. */
+  current: boolean;
+};
+
+/** Something happening elsewhere in the same era. */
+export type NormalizedWorldEvent = {
+  id: string;
+  title: string;
+  region: string;
+  year: number | null;
+  summary: string;
+  nearby: boolean;
+};
+
+/** A short written background piece on one region during one era. */
+export type NormalizedEraBackground = {
+  id: string;
+  region: string;
+  title: string;
+  body: string;
+};
+
+/**
+ * The world outside the passage. Joined by era rather than by year, because the
+ * corpus dates the Old Testament on a traditional chronology while this data
+ * uses the conventional one; `yearAligned` says whether the two can be compared
+ * directly, which they can only for the New Testament.
+ */
+export type NormalizedWorld = {
+  eraId: string;
+  eraName: string;
+  yearAligned: boolean;
+  rulers: NormalizedWorldRuler[];
+  events: NormalizedWorldEvent[];
+  backgrounds: NormalizedEraBackground[];
+};
+
+/** A public-domain reference article on a term the passage uses. */
+export type NormalizedArticle = {
+  id: string;
+  term: string;
+  body: string;
+  source: string;
 };
 
 export type NormalizedLexiconEntry = {
@@ -206,6 +312,11 @@ export type NormalizedVerseContext = {
   people: NormalizedPerson[];
   groups: NormalizedGroup[];
   events: NormalizedEvent[];
+  /** Null when the corpus knows neither a date nor a book for the passage. */
+  setting: NormalizedSetting | null;
+  /** Null when the passage has no date, and so no era to hang a world on. */
+  world: NormalizedWorld | null;
+  articles: NormalizedArticle[];
   lexicon: NormalizedLexiconEntry[];
   crossReferences: NormalizedCrossReference[];
   /** Token-level morphology for the passage, keyed by verse id. */

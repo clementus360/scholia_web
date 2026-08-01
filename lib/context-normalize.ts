@@ -5,14 +5,25 @@ import type {
   GeoPoint,
   MappableLocation,
   NormalizedAnalysisToken,
+  NormalizedArticle,
+  NormalizedBookSetting,
   NormalizedCrossReference,
+  NormalizedEra,
+  NormalizedEraBackground,
   NormalizedEvent,
+  NormalizedEventRef,
   NormalizedGroup,
   NormalizedLexiconEntry,
   NormalizedLocation,
   NormalizedPerson,
+  NormalizedPersonRelation,
+  NormalizedSetting,
   NormalizedVerse,
   NormalizedVerseContext,
+  NormalizedWorld,
+  NormalizedWorldEvent,
+  NormalizedWorldRuler,
+  PersonRelationKind,
   ScriptLanguage,
 } from "@/lib/types";
 
@@ -228,7 +239,40 @@ function normalizePerson(value: unknown, index: number): NormalizedPerson | null
     deathYear: asOptionalNumber(pick(value, "death_year", "deathYear")),
     dictionaryText: asString(pick(value, "dictionary_text", "dictionaryText")),
     slug: asString(value.slug),
+    alsoCalled: asString(pick(value, "also_called", "alsoCalled")),
+    birthPlace: asString(pick(value, "birth_place", "birthPlace")),
+    deathPlace: asString(pick(value, "death_place", "deathPlace")),
+    relations: normalizePersonRelations(value.relations),
   };
+}
+
+const PERSON_RELATION_KINDS: PersonRelationKind[] = [
+  "father",
+  "mother",
+  "child",
+  "sibling",
+  "partner",
+];
+
+function normalizePersonRelations(value: unknown): NormalizedPersonRelation[] {
+  return asArray(value)
+    .map((item): NormalizedPersonRelation | null => {
+      if (!isRecord(item)) {
+        return null;
+      }
+
+      const relation = asString(item.relation) as PersonRelationKind;
+      const name = asString(item.name);
+
+      // An unknown relation word would render as a heading nobody wrote, so
+      // anything outside the five the seeder emits is dropped.
+      if (!name || !PERSON_RELATION_KINDS.includes(relation)) {
+        return null;
+      }
+
+      return { relation, id: asString(item.id), name };
+    })
+    .filter((item): item is NormalizedPersonRelation => item !== null);
 }
 
 function mergePerson(existing: NormalizedPerson, duplicate: NormalizedPerson): NormalizedPerson {
@@ -240,6 +284,10 @@ function mergePerson(existing: NormalizedPerson, duplicate: NormalizedPerson): N
     deathYear: existing.deathYear ?? duplicate.deathYear,
     dictionaryText: preferFilled(existing.dictionaryText, duplicate.dictionaryText),
     slug: preferFilled(existing.slug, duplicate.slug),
+    alsoCalled: preferFilled(existing.alsoCalled, duplicate.alsoCalled),
+    birthPlace: preferFilled(existing.birthPlace, duplicate.birthPlace),
+    deathPlace: preferFilled(existing.deathPlace, duplicate.deathPlace),
+    relations: existing.relations.length > 0 ? existing.relations : duplicate.relations,
   };
 }
 
@@ -277,6 +325,204 @@ function normalizeEvent(value: unknown, index: number): NormalizedEvent | null {
     startDate: asString(pick(value, "start_date", "startDate")),
     duration: asString(value.duration),
     sortKey: asOptionalNumber(pick(value, "sort_key", "sortKey")),
+    notes: asString(value.notes),
+    partOf: normalizeEventRef(pick(value, "part_of", "partOf"), "title"),
+    follows: normalizeEventRef(value.follows, "title"),
+    locations: asArray(value.locations)
+      .map((item) => normalizeEventRef(item, "name"))
+      .filter((item): item is NormalizedEventRef => item !== null),
+  };
+}
+
+/**
+ * Events point at neighbours by title and at places by name, so the label key
+ * differs while the shape does not.
+ */
+function normalizeEventRef(value: unknown, labelKey: "title" | "name"): NormalizedEventRef | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const title = asString(value[labelKey]);
+
+  if (!title) {
+    return null;
+  }
+
+  return { id: asString(value.id), title };
+}
+
+function normalizeEra(value: unknown): NormalizedEra | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const name = asString(value.name);
+
+  if (!name) {
+    return null;
+  }
+
+  return {
+    id: asString(value.id),
+    name,
+    startYear: asOptionalNumber(pick(value, "start_year", "startYear")) ?? 0,
+    endYear: asOptionalNumber(pick(value, "end_year", "endYear")) ?? 0,
+    summary: asString(value.summary),
+  };
+}
+
+function normalizeBookSetting(value: unknown): NormalizedBookSetting | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const name = asString(value.name);
+
+  if (!name) {
+    return null;
+  }
+
+  return {
+    name,
+    division: asString(value.division),
+    testament: asString(value.testament),
+    yearWritten: asString(pick(value, "year_written", "yearWritten")),
+    placeWritten: asString(pick(value, "place_written", "placeWritten")),
+    writers: asArray(value.writers)
+      .map((writer) => asString(writer))
+      .filter((writer) => writer !== ""),
+  };
+}
+
+function normalizeSetting(value: unknown): NormalizedSetting | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const rawEraSource = asString(pick(value, "era_source", "eraSource"));
+
+  const setting: NormalizedSetting = {
+    yearNum: asOptionalNumber(pick(value, "year_num", "yearNum")),
+    era: normalizeEra(value.era),
+    book: normalizeBookSetting(value.book),
+    eraSource: rawEraSource === "verse" || rawEraSource === "book" ? rawEraSource : "",
+  };
+
+  if (setting.yearNum === null && !setting.era && !setting.book) {
+    return null;
+  }
+
+  return setting;
+}
+
+function normalizeWorldRuler(value: unknown, index: number): NormalizedWorldRuler | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const name = asString(value.name);
+
+  if (!name) {
+    return null;
+  }
+
+  return {
+    id: asString(value.id) || `ruler-${index}`,
+    name,
+    title: asString(value.title),
+    region: asString(value.region),
+    startYear: asOptionalNumber(pick(value, "start_year", "startYear")),
+    endYear: asOptionalNumber(pick(value, "end_year", "endYear")),
+    note: asString(value.note),
+    current: value.current === true,
+  };
+}
+
+function normalizeWorldEvent(value: unknown, index: number): NormalizedWorldEvent | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const title = asString(value.title);
+
+  if (!title) {
+    return null;
+  }
+
+  return {
+    id: asString(value.id) || `world-event-${index}`,
+    title,
+    region: asString(value.region),
+    year: asOptionalNumber(value.year),
+    summary: asString(value.summary),
+    nearby: value.nearby === true,
+  };
+}
+
+function normalizeEraBackground(value: unknown, index: number): NormalizedEraBackground | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const body = asString(value.body);
+
+  if (!body) {
+    return null;
+  }
+
+  return {
+    id: asString(value.id) || `background-${index}`,
+    region: asString(value.region),
+    title: asString(value.title),
+    body,
+  };
+}
+
+function normalizeWorld(value: unknown): NormalizedWorld | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const world: NormalizedWorld = {
+    eraId: asString(pick(value, "era_id", "eraId")),
+    eraName: asString(pick(value, "era_name", "eraName")),
+    yearAligned: pick(value, "year_aligned", "yearAligned") === true,
+    rulers: asArray(value.rulers)
+      .map((item, index) => normalizeWorldRuler(item, index))
+      .filter((item): item is NormalizedWorldRuler => item !== null),
+    events: asArray(value.events)
+      .map((item, index) => normalizeWorldEvent(item, index))
+      .filter((item): item is NormalizedWorldEvent => item !== null),
+    backgrounds: asArray(value.backgrounds)
+      .map((item, index) => normalizeEraBackground(item, index))
+      .filter((item): item is NormalizedEraBackground => item !== null),
+  };
+
+  if (world.rulers.length === 0 && world.events.length === 0 && world.backgrounds.length === 0) {
+    return null;
+  }
+
+  return world;
+}
+
+function normalizeArticle(value: unknown, index: number): NormalizedArticle | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const term = asString(value.term);
+  const body = asString(value.body);
+
+  if (!term || !body) {
+    return null;
+  }
+
+  return {
+    id: asString(value.id) || `article-${index}`,
+    term,
+    body,
+    source: asString(value.source),
   };
 }
 
@@ -636,6 +882,16 @@ export function normalizeVerseContext(
     (event) => event.id,
   ).sort(compareEvents);
 
+  const setting = normalizeSetting(record.setting);
+  const world = normalizeWorld(record.world);
+
+  const articles = dedupeBy(
+    asArray(record.articles)
+      .map((item, index) => normalizeArticle(item, index))
+      .filter((item): item is NormalizedArticle => item !== null),
+    (article) => article.term.toLowerCase(),
+  );
+
   const lexiconEntries = dedupeBy(
     asArray(record.lexicon)
       .map((item, index) => normalizeLexiconEntry(item, index))
@@ -701,6 +957,9 @@ export function normalizeVerseContext(
     people,
     groups,
     events,
+    setting,
+    world,
+    articles,
     lexicon,
     crossReferences,
     analysis,

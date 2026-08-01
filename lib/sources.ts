@@ -240,6 +240,16 @@ export const SOURCE_GROUPS: SourceGroup[] = [
         note: "This is the one ShareAlike dataset in Scholia. Anything built on it has to be shared under CC BY-SA 4.0 - see the note below on what that means here.",
       },
       {
+        id: "world-context",
+        name: "Historical world context",
+        steward: "Compiled for Scholia, with regnal dates checked against Wikidata",
+        stewardHref: "https://www.wikidata.org/",
+        license: "public-domain",
+        usedFor:
+          "The foreign rulers, world events and era background pieces in the History tab — who ruled Rome, Assyria, Babylon and Persia while a passage was unfolding.",
+        note: "Names and dates are facts and carry no licence; the background prose was written for Scholia. Dates follow conventional scholarly chronology, which differs from the traditional chronology the verse dates use — which is why this material is attached to a whole era rather than pinned to a single verse.",
+      },
+      {
         id: "eastons",
         name: "Easton's Bible Dictionary (1897)",
         steward: "Matthew George Easton, via the Theographic dataset",

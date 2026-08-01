@@ -37,9 +37,25 @@ function EventsTabComponent({ events }: { events: NormalizedEvent[] }) {
                 ) : null}
               </div>
               <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{event.title}</h4>
+              {event.partOf ? (
+                <p className="mt-1 text-xs text-[#6f6458]">
+                  Part of <span className="font-medium text-[#3e352c]">{event.partOf.title}</span>
+                </p>
+              ) : null}
               {duration ? (
                 <p className="mt-2 text-xs text-[#6f6458]">
                   <span className="text-[#a09082]">Lasting:</span> {duration}
+                </p>
+              ) : null}
+              {event.follows ? (
+                <p className="mt-1 text-xs text-[#6f6458]">
+                  <span className="text-[#a09082]">Follows:</span> {event.follows.title}
+                </p>
+              ) : null}
+              {event.locations.length > 0 ? (
+                <p className="mt-1 text-xs text-[#6f6458]">
+                  <span className="text-[#a09082]">Where:</span>{" "}
+                  {event.locations.map((place) => place.title).join(", ")}
                 </p>
               ) : null}
             </ContextCard>
