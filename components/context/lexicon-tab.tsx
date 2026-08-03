@@ -195,19 +195,6 @@ function LexiconEntryCard({
         </ul>
       ) : null}
 
-      {meaning.notes.length > 0 ? (
-        <details className="mt-3 rounded-[14px] border border-black/8 bg-white/70 px-3 py-2">
-          <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7b6d5c]">
-            Notes ({meaning.notes.length})
-          </summary>
-          <ul className="mt-2 space-y-2 text-sm leading-6 text-[#4a3d30]">
-            {meaning.notes.map((note) => (
-              <li key={`${entry.strongsId}-note-${note}`}>{note}</li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-
       {passageTokens.length > 0 ? (
         <Panel title="In this passage">
           <ul className="mt-2 space-y-2">
