@@ -104,13 +104,21 @@ const BINYAN_PATTERN =
  * Removes scripture citations. Handles book-qualified refs ("Mat.10:37",
  * "2Ki.14.25", "Php 2:29"), the comma-separated run-ons that follow them
  * ("Mat.16:14, 15:38"), and the bare "4:3" left once the book is gone.
+ *
+ * A run-on may repeat the chapter as well as the verse ("Act.11:28, 21:10").
+ * Matching only the bare number there consumed "21" and left ":10" behind, and
+ * a surviving digit disqualifies the whole clause - which is what hid the
+ * one-word gloss of some fifty Abbott-Smith entries, `Ἄγαβος` ("Agabus") among
+ * them. "ff." is dropped for the same reason: the citation it trailed is gone
+ * by the time the bare-number rule would have caught it.
  */
 function stripCitations(value: string): string {
   return value
-    .replace(/\b(?:[1-4]\s*)?[A-Z][A-Za-z]{1,4}\.?\s*\d+[:.]\d+(?:\s*[-,]\s*\d+)*/g, " ")
-    .replace(/\b\d+[:.]\d+(?:\s*[-,]\s*\d+)*/g, " ")
+    .replace(/\b(?:[1-4]\s*)?[A-Z][A-Za-z]{1,4}\.?\s*\d+[:.]\d+(?:\s*[-,]\s*\d+(?:[:.]\d+)?)*/g, " ")
+    .replace(/\b\d+[:.]\d+(?:\s*[-,]\s*\d+(?:[:.]\d+)?)*/g, " ")
     .replace(/§\s*\d+[^\s,;]*/g, " ")
-    .replace(/\b\d+\s*ff?\b\.?/g, " ");
+    .replace(/\b\d+\s*ff?\b\.?/g, " ")
+    .replace(/\bff?\./g, " ");
 }
 
 /** True when a parenthetical is a source note rather than part of the sense. */
@@ -186,6 +194,13 @@ function cleanDefinitionText(value: string): string {
   // would otherwise disqualify it.
   text = text.replace(/(?:^|\s)\d+\.(?=\s)/g, " ; ");
 
+  // Grammatical shorthand, recognised by the period that abbreviates it. Only
+  // the abbreviated form is dropped, because several of these words are also
+  // ordinary English: "pass." is the passive voice, but "to pass over" is one
+  // of the commonest glosses in the corpus, and "fig." is figurative while a
+  // "fig" is a fig.
+  text = text.replace(/\b(?:pass|mid|act|fig|lit|syn|reflex|dimin|impers|constr|prop|imperat)\./gi, " ");
+
   // Editorial lead-ins that introduce a definition without being one.
   text = text.replace(/\bThis (?:name|word) means\b/gi, " ");
 
@@ -214,7 +229,11 @@ function cleanDefinitionText(value: string): string {
 const ABBREVIATION_DEBRIS = new Set([
   "al", "mult", "freq", "esp", "cf", "cl", "exc", "ib", "ibid", "sc", "viz", "etc", "seq",
   "bef", "aft", "foll", "opp", "sim", "id", "eq", "sq", "prop", "constr", "infr", "supr",
-  "contr", "art", "cp", "dim", "syn", "lit", "fig", "abs", "impers", "pass",
+  // "pass", "fig", "lit" and "syn" are deliberately absent: as bare words they
+  // are ordinary English, and rejecting a clause for containing one cost the
+  // corpus every "to pass over", "fig cake" and "first-ripe fig" it has. They
+  // are still removed in their abbreviated form during cleaning.
+  "contr", "art", "cp", "dim", "abs", "impers",
   "aor", "pf", "impf", "plpf", "fut", "perf", "subj", "mid",
   "v", "s", "f", "ff", "p", "pp", "e", "g", "i", "ii", "iii", "iv", "vi", "vii",
 ]);
