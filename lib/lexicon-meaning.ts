@@ -34,6 +34,12 @@ export type LexiconMeaning = {
   confidence: MeaningConfidence;
   headline: string;
   senses: string[];
+  /**
+   * Explanatory prose the gloss path discards: how a word is used, what
+   * distinguishes it from a near-synonym, the biography behind a name. Never
+   * a definition, so it is shown apart from the senses rather than among them.
+   */
+  notes: string[];
   /** Present for proper nouns, e.g. `Joppa = "beautiful"`. */
   etymology: string | null;
 };
@@ -47,9 +53,17 @@ const MAX_SENSES = 6;
 const MAX_GLOSS_LENGTH = 72;
 const MIN_GLOSS_LENGTH = 2;
 
+const MAX_NOTES = 4;
+/** Below this a clause is a fragment; above it, the print apparatus run on. */
+const MIN_NOTE_LENGTH = 24;
+const MAX_NOTE_LENGTH = 220;
+
 // ---------------------------------------------------------------------------
 // Cleaning
 // ---------------------------------------------------------------------------
+
+/** The Greek block alone, for telling the two reference works apart. */
+const GREEK_SCRIPT = /[\u0370-\u03FF\u1F00-\u1FFF]/;
 
 /** Greek, Hebrew and their diacritic blocks: the original-language script. */
 const NON_LATIN_SCRIPT = /[Ͱ-Ͽἀ-῿֐-׿יִ-ﭏ̀-ͯ]+/g;
@@ -702,6 +716,243 @@ function hasHebrewOutline(raw: string): boolean {
   return !raw.includes("__") && /(?:^|\s)1[a-z]+\d*\)/.test(text);
 }
 
+/**
+ * Abbott-Smith entries too short to carry `__` sense markers, which is most of
+ * the shorter ones: "ἀλίσγημα, -τος, τό (late ἀλισγέω, to pollute) pollution:
+ * Act.15:20." The layout is always headword, inflections, an optional
+ * etymology, an optional "[in LXX ...]" block, then the gloss, then a colon and
+ * the citations - so the gloss is what is left of the head once the bracketed
+ * apparatus is removed.
+ *
+ * Reading it as prose instead stranded the gloss: the comma inside "(late
+ * ἀλισγέω, to pollute)" split the clause and left both halves behind an
+ * unbalanced parenthesis.
+ */
+function extractAbbottSmithHeadGloss(raw: string): string[] {
+  // Only Abbott-Smith is laid out this way. Without the script check the same
+  // reading strips a Hebrew grammatical note down to its opening words -
+  // "Verbal vav: joined to verb with no intervening prefix" became "Verbal vav".
+  if (raw.includes("__") || !GREEK_SCRIPT.test(raw)) {
+    return [];
+  }
+
+  // The first colon that is not inside a bracket group. Both the LXX block and
+  // the etymology carry colons of their own, which is why depth is tracked.
+  let depth = 0;
+  let colonIndex = -1;
+
+  for (let index = 0; index < raw.length; index += 1) {
+    const character = raw[index];
+
+    if (character === "(" || character === "[") {
+      depth += 1;
+    } else if (character === ")" || character === "]") {
+      depth = Math.max(0, depth - 1);
+    } else if (character === ":" && depth === 0) {
+      colonIndex = index;
+      break;
+    }
+  }
+
+  if (colonIndex <= 0) {
+    return [];
+  }
+
+  let head = raw.slice(0, colonIndex);
+
+  // Innermost first: an LXX block can contain a parenthetical, so one pass
+  // cannot see the outer brackets whole.
+  for (let pass = 0; pass < 3; pass += 1) {
+    const next = head.replace(/\([^()]*\)|\[[^\][]*]/g, " ");
+
+    if (next === head) {
+      break;
+    }
+
+    head = next;
+  }
+
+  return toGlossItems(cleanDefinitionText(head));
+}
+
+/**
+ * The compact slash gloss STEPBible gives a sub-meaning row, which has no
+ * outline for `extractHebrewPrefixGlosses` to anchor itself against:
+ *
+ *   ": calf/lamb/young(ANIMAL) A sub-meaning of ben (בֵּן ": child" H1121)
+ *    § : descendant"
+ *
+ * Each "§" opens a further sub-meaning with a gloss of its own, so all of them
+ * are collected rather than only the leading one.
+ */
+function extractCompactSlashGlosses(raw: string): string[] {
+  const glosses: string[] = [];
+
+  for (const match of raw.matchAll(/(?:^|§)\s*:\s*(\S+)/g)) {
+    const token = match[1]
+      // A trailing tag categorises the gloss without being part of it:
+      // "young(ANIMAL)", "son(Belial)".
+      .replace(/\([^)]*\)$/, "")
+      .replace(/_/g, " ");
+
+    for (const part of token.split("/")) {
+      const gloss = tidyGloss(part);
+
+      if (isGloss(gloss)) {
+        glosses.push(gloss);
+      }
+    }
+  }
+
+  return glosses;
+}
+
+/**
+ * The explanatory prose in an entry, which the gloss path throws away.
+ *
+ * `isGloss` exists to choose a headline, so it rejects anything that is not a
+ * short dictionary equivalent - and that sweeps out real content along with the
+ * apparatus. Abbott-Smith's `ἀγαπάω` reads "to love, to feel and exhibit esteem
+ * and goodwill to a person, to prize and delight in a thing": only "to love"
+ * survives as the gloss, though the rest is what a reader actually wants.
+ *
+ * Read here as whole clauses rather than gloss-sized fragments, because prose
+ * splits on sentences, not on the commas that separate senses. Nothing found
+ * here can influence the headline - it is collected after the senses are fixed.
+ */
+/**
+ * Trims the two kinds of wreckage a clause carries once the apparatus around it
+ * has been removed: a cross-reference the dataset appends to an entry, and the
+ * book abbreviation left standing when a citation's numbers were stripped
+ * ("of requital, recompense, both in good and bad sense, Ti").
+ */
+function tidyNote(value: string): string {
+  let text = value.replace(
+    /\s*\b(?:Another name|Another spelling|Also named|Also called|Also means|Combined with|Combined|A sub-meaning|Aramaic (?:of|equivalent))\b.*$/i,
+    "",
+  );
+
+  // Repeated because a stranded reference can trail more than one ("T, txt").
+  for (let pass = 0; pass < 3; pass += 1) {
+    const next = text.replace(
+      /[,:]\s*(?:(?:[1-4]\s*)?[A-Z][A-Za-z]{0,3}|txt|mg|al|l)\.?\s*$/,
+      "",
+    );
+
+    if (next === text) {
+      break;
+    }
+
+    text = next;
+  }
+
+  // Twice: the first pass strips the leading punctuation a split leaves behind,
+  // which is what hides an inline list marker from the rule that removes it
+  // (", (b) a report" only looks like "(b) a report" after the comma is gone).
+  return tidyGloss(tidyGloss(text));
+}
+
+function extractNotes(raw: string, alreadyShown: string): string[] {
+  const cleaned = cleanDefinitionText(raw);
+
+  if (!cleaned) {
+    return [];
+  }
+
+  const shown = alreadyShown.toLowerCase();
+  const notes: string[] = [];
+  const seen = new Set<string>();
+
+  for (const part of cleaned.split(/[;.]/)) {
+    const note = tidyNote(part);
+    const key = note.toLowerCase();
+
+    if (note.length < MIN_NOTE_LENGTH || note.length > MAX_NOTE_LENGTH) {
+      continue;
+    }
+
+    // Digits only ever survive from a citation, and a stray marker means the
+    // clause was cut out of a structure rather than read whole.
+    if (/\d/.test(note) || /[§_[\]{}]/.test(note) || !hasBalancedParentheses(note)) {
+      continue;
+    }
+
+    if (CROSS_REFERENCE_PATTERN.test(note)) {
+      continue;
+    }
+
+    const words = note.split(/\s+/).filter((word) => /[A-Za-z]{2}/.test(word));
+
+    if (words.length < 4) {
+      continue;
+    }
+
+    // "with accusative of thing(s)" names a construction, but which sense it
+    // governs is lost the moment the clause is lifted out of the outline, so on
+    // its own it tells a reader nothing.
+    if (/^(?:with|before|followed by|as|in)\b/i.test(note) && words.length < 6) {
+      continue;
+    }
+
+    if (/^with\s+(?:accusative|genitive|dative|nominative|infinitive|dupl)\b/i.test(note)) {
+      continue;
+    }
+
+    // A clause opening on a connective continues one that has been stripped.
+    if (/^(?:also|hence|so|thus|and|or|but|then|id)\b/i.test(note)) {
+      continue;
+    }
+
+    // A quotation the trimming cut in half reads as an unclosed thought.
+    if ((note.match(/"/g)?.length ?? 0) % 2 !== 0) {
+      continue;
+    }
+
+    // Removing the original-language script leaves punctuation standing around
+    // the hole it was in: "(in FlJ, - ), Abia" was "(in FlJ, Ἀβία), Abia".
+    if (/\(\s*[,-]|[,-]\s*\)|\s-\s*[,)]|^\s*[-,]/.test(note)) {
+      continue;
+    }
+
+    // A clause cut off at a connective was joined to something that has since
+    // been stripped, so it reads as an unfinished thought.
+    if (
+      /\b(?:as|and|or|but|with|of|in|to|for|before|after|than|that|which|also|hence|namely|esp|usually)$/i.test(
+        note,
+      )
+    ) {
+      continue;
+    }
+
+    if (seen.has(key) || shown.includes(key)) {
+      continue;
+    }
+
+    // A note that only recombines words already on the card restates the
+    // senses rather than adding to them: "a lost thing, something lost" next to
+    // the gloss "a lost thing". Judged on content words, so a shared "the" or
+    // "of" does not make an otherwise new sentence look like a repeat.
+    const fresh = words.filter((word) => {
+      const bare = word.replace(/[^A-Za-z]/g, "").toLowerCase();
+
+      return bare.length > 2 && !SCORING_STOP_WORDS.has(bare) && !shown.includes(bare);
+    });
+
+    if (fresh.length < 3) {
+      continue;
+    }
+
+    seen.add(key);
+    notes.push(note);
+
+    if (notes.length >= MAX_NOTES) {
+      break;
+    }
+  }
+
+  return notes;
+}
+
 export function extractLexiconSenses(definition: string | null | undefined): string[] {
   if (typeof definition !== "string" || !definition.trim()) {
     return [];
@@ -721,6 +972,13 @@ export function extractLexiconSenses(definition: string | null | undefined): str
   if (candidates.length === 0) {
     // Plain prose, or a format neither parser recognised.
     candidates.push(...toGlossItems(cleanDefinitionText(raw)));
+  }
+
+  // Formats the prose reading cannot see. Deliberately tried last: an entry
+  // that already yields a sense never reaches here, so these cannot displace a
+  // gloss that was working.
+  if (candidates.length === 0) {
+    candidates.push(...extractAbbottSmithHeadGloss(raw), ...extractCompactSlashGlosses(raw));
   }
 
   return dedupeGlosses(candidates);
@@ -759,13 +1017,14 @@ export function buildLexiconMeaning(
 
   // Proper nouns are named, not defined; the etymology is the meaning.
   if (etymology) {
-    const description = extractProperNounDescription(raw);
+    const description = dedupeGlosses(extractProperNounDescription(raw)).slice(0, MAX_SENSES);
 
     return {
       label: "Name",
       confidence: "high",
       headline: etymology,
-      senses: dedupeGlosses(description).slice(0, MAX_SENSES),
+      senses: description,
+      notes: extractNotes(raw, [etymology, ...description].join(" ")),
       etymology,
     };
   }
@@ -779,6 +1038,8 @@ export function buildLexiconMeaning(
         confidence: "medium",
         headline: grammatical,
         senses: [],
+        // The headline is the whole entry here, so there is nothing left over.
+        notes: [],
         etymology: null,
       };
     }
@@ -788,6 +1049,9 @@ export function buildLexiconMeaning(
       confidence: "low",
       headline: "No plain-language definition could be read from this entry.",
       senses: [],
+      // Nothing parsed as a gloss, but prose may still be readable - and on
+      // these entries it is the only thing the card can offer.
+      notes: extractNotes(raw, ""),
       etymology: null,
     };
   }
@@ -835,11 +1099,16 @@ export function buildLexiconMeaning(
       .some((word) => word.length > 1 && !SCORING_STOP_WORDS.has(word));
   });
 
+  const shownSenses = secondary.slice(0, MAX_SENSES);
+
   return {
     label: isCorroborated ? "Meaning here" : "Core meaning",
     confidence: isCorroborated ? "high" : "medium",
     headline: best.sense,
-    senses: secondary.slice(0, MAX_SENSES),
+    senses: shownSenses,
+    // Every sense is passed in, not just the shown ones, so a note cannot
+    // repeat a gloss that was trimmed by the MAX_SENSES cap.
+    notes: extractNotes(raw, [best.sense, ...senses].join(" ")),
     etymology: null,
   };
 }
