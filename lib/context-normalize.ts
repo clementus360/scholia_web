@@ -1,3 +1,4 @@
+import { alignTokensToTranslation } from "@/lib/gloss-alignment";
 import { parseOsisReference } from "@/lib/reference";
 import type {
   ApiMeta,
@@ -607,6 +608,12 @@ function mergeLexiconEntry(
 export function normalizeAnalysisToken(
   value: unknown,
   fallbackVerseId: string,
+  /**
+   * Used when the token carries no `word_order`. Without it every token in the
+   * verse would sort as 0 and the reading order would collapse to whatever
+   * order the API's array happened to be in.
+   */
+  fallbackWordOrder = 0,
 ): NormalizedAnalysisToken | null {
   if (!isRecord(value)) {
     return null;
@@ -622,7 +629,9 @@ export function normalizeAnalysisToken(
 
   return {
     verseId: asString(pick(value, "verse_id", "verseId")) || fallbackVerseId,
-    wordOrder: asNumber(pick(value, "word_order", "wordOrder")),
+    wordOrder: asOptionalNumber(pick(value, "word_order", "wordOrder")) ?? fallbackWordOrder,
+    // Filled in by `alignTokensToTranslation` once the verse text is known.
+    translationOrder: null,
     surfaceWord,
     // The API has shipped this field under two spellings.
     englishGloss: asString(pick(value, "english_gloss", "english_glossary", "englishGloss")),
@@ -689,9 +698,12 @@ export function compareTokens(left: NormalizedAnalysisToken, right: NormalizedAn
  * the list can be read alongside the text instead of in whatever order the API
  * happened to return them.
  *
- * `analysis` must already be sorted into reading order. Words with no token in
- * the analysis cannot be placed against the text, so they keep their original
- * relative order and follow everything that can.
+ * `analysis` must already be aligned to the translation by
+ * `alignTokensToTranslation` - ordering by the raw analysis instead sorts the
+ * list by Hebrew or Greek word order, which is correct for the original and out
+ * of step with the English printed above it. Words with no token in the
+ * analysis cannot be placed against the text at all, so they keep their
+ * original relative order and follow everything that can.
  */
 function orderLexiconByText(
   entries: NormalizedLexiconEntry[],
@@ -900,44 +912,52 @@ export function normalizeVerseContext(
     mergeLexiconEntry,
   );
 
-  // `analysis_by_verse` is authoritative when present; the flat `analysis`
-  // list is the single-verse form of the same data.
+  // `analysis_by_verse` and the flat `analysis` list are two views of the same
+  // data, and either can arrive short of the other, so both are parsed and the
+  // fuller one is used.
   const rawByVerse = isRecord(pick(record, "analysis_by_verse", "analysisByVerse"))
     ? (pick(record, "analysis_by_verse", "analysisByVerse") as Record<string, unknown>)
     : {};
 
-  const analysisByVerse: Record<string, NormalizedAnalysisToken[]> = {};
+  const groupedByVerse: Record<string, NormalizedAnalysisToken[]> = {};
 
   for (const [verseId, tokens] of Object.entries(rawByVerse)) {
     const normalizedTokens = asArray(tokens)
-      .map((token) => normalizeAnalysisToken(token, verseId))
+      .map((token, index) => normalizeAnalysisToken(token, verseId, index))
       .filter((token): token is NormalizedAnalysisToken => token !== null)
       .sort(compareTokens);
 
     if (normalizedTokens.length > 0) {
-      analysisByVerse[verseId] = normalizedTokens;
+      groupedByVerse[verseId] = normalizedTokens;
     }
   }
 
   const flatAnalysis = asArray(record.analysis)
-    .map((token) => normalizeAnalysisToken(token, verses[0]?.id ?? requestedOsisId))
+    .map((token, index) => normalizeAnalysisToken(token, verses[0]?.id ?? requestedOsisId, index))
     .filter((token): token is NormalizedAnalysisToken => token !== null)
     .sort(compareTokens);
 
-  if (Object.keys(analysisByVerse).length === 0) {
-    for (const token of flatAnalysis) {
-      (analysisByVerse[token.verseId] ??= []).push(token);
-    }
-  }
-
+  // Whichever source covers more of the passage wins. Over a range the flat
+  // list has come back holding only the first verse, and preferring it whenever
+  // it was non-empty left every later verse's word unplaceable against the
+  // text - so it is not enough for the flat list to merely exist.
+  const groupedAnalysis = Object.values(groupedByVerse).flat().sort(compareTokens);
   const analysis =
-    flatAnalysis.length > 0
-      ? flatAnalysis
-      : Object.values(analysisByVerse).flat().sort(compareTokens);
+    groupedAnalysis.length >= flatAnalysis.length ? groupedAnalysis : flatAnalysis;
 
   // Done here rather than in the tab so every consumer of a context payload
-  // sees the same reading order.
-  const lexicon = orderLexiconByText(lexiconEntries, analysis);
+  // sees the same reading order: the order of the English on screen, not of
+  // the Hebrew or Greek behind it. `wordOrder` still carries the original.
+  const alignedAnalysis = alignTokensToTranslation(analysis, verses);
+  const lexicon = orderLexiconByText(lexiconEntries, alignedAnalysis);
+
+  // Rebuilt from the aligned list so the two views never disagree about either
+  // the tokens a verse has or the order they read in.
+  const analysisByVerse: Record<string, NormalizedAnalysisToken[]> = {};
+
+  for (const token of alignedAnalysis) {
+    (analysisByVerse[token.verseId] ??= []).push(token);
+  }
 
   const crossReferences = dedupeBy(
     asArray(pick(record, "cross_references", "crossReferences"))
@@ -962,7 +982,7 @@ export function normalizeVerseContext(
     articles,
     lexicon,
     crossReferences,
-    analysis,
+    analysis: alignedAnalysis,
     analysisByVerse,
     counts: normalizeCounts(meta),
   };

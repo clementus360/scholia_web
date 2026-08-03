@@ -400,17 +400,23 @@ function splitOnMarkers(text: string, pattern: RegExp, labelOf: (m: RegExpExecAr
  * Hebrew entries: top-level senses are the bare-numbered nodes ("1)", "2)").
  * Sub-senses ("1a)", "1a1)") mostly restate the parent under a verb stem, so
  * they are used only when the parent carries no gloss of its own.
+ *
+ * An entry with no bare-numbered node at all has no parent to restate, so its
+ * sub-senses are its senses. Treating them as subordinate there kept only the
+ * first - `שַׁבָּת` came back as "sabbath" alone, losing "day of atonement",
+ * "sabbath year" and "week".
  */
 function extractHebrewSenses(raw: string): string[] {
   const nodes = splitOnMarkers(raw, HEBREW_OUTLINE, (m) => m[1]);
   const glosses: string[] = [];
+  const hasNumberedLevel = nodes.some((node) => /^\d+$/.test(node.label));
 
   for (const node of nodes) {
     if (!node.label) {
       continue;
     }
 
-    const isTopLevel = /^\d+$/.test(node.label);
+    const isTopLevel = hasNumberedLevel ? /^\d+$/.test(node.label) : true;
     const items = toGlossItems(cleanDefinitionText(node.body));
 
     if (isTopLevel) {
@@ -657,9 +663,24 @@ export function collectUsageGlosses(items: Array<{ englishGloss: string }>): Usa
  * Without this check a source note such as "(DCG, ii, 281)" reads as an
  * outline marker, and everything before it - including the actual gloss - is
  * discarded as preamble.
+ *
+ * Some entries have no top-level sense to number and open straight at "1a)",
+ * as `שַׁבָּת` does ("Sabbath 1a) sabbath 1b) day of atonement 1c) sabbath
+ * year ..."). Requiring a bare "1)" sent those down the plain-prose path,
+ * where the whole undivided outline reads as one over-long candidate full of
+ * digits and is rejected - the entry then showed as unparsed despite listing
+ * five perfectly good senses. Abbott-Smith entries are excluded because their
+ * own "__" markers already parse, and letting the Hebrew outline loose on them
+ * prepends debris to the senses they were getting.
  */
 function hasHebrewOutline(raw: string): boolean {
-  return /(?:^|\s)1\)/.test(stripSourceParentheticals(raw));
+  const text = stripSourceParentheticals(raw);
+
+  if (/(?:^|\s)1\)/.test(text)) {
+    return true;
+  }
+
+  return !raw.includes("__") && /(?:^|\s)1[a-z]+\d*\)/.test(text);
 }
 
 export function extractLexiconSenses(definition: string | null | undefined): string[] {

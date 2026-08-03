@@ -261,9 +261,9 @@ export type NormalizedLexiconEntry = {
   /** Position in the server's list. Only used to break ties. */
   order: number;
   /**
-   * Index of this word's first token in the passage analysis, which is what
-   * the list is ordered by so it reads in step with the text. Null when the
-   * word has no token in the analysis at all.
+   * Where this word first appears in the English reading order of the passage,
+   * which is what the list is ordered by so it runs in step with the text on
+   * screen. Null when the word has no token in the analysis at all.
    */
   firstTokenIndex: number | null;
 };
@@ -283,6 +283,12 @@ export type NormalizedCrossReference = {
 export type NormalizedAnalysisToken = {
   verseId: string;
   wordOrder: number;
+  /**
+   * Position of this token in the English reading order of the passage, worked
+   * out by matching its gloss against the translation on screen. `null` outside
+   * a passage - corpus-wide occurrences have no translation to align to.
+   */
+  translationOrder: number | null;
   surfaceWord: string;
   englishGloss: string;
   strongsId: string;
@@ -319,7 +325,11 @@ export type NormalizedVerseContext = {
   articles: NormalizedArticle[];
   lexicon: NormalizedLexiconEntry[];
   crossReferences: NormalizedCrossReference[];
-  /** Token-level morphology for the passage, keyed by verse id. */
+  /**
+   * Token-level morphology for the passage, keyed by verse id. Both views are
+   * ordered to match the English translation on screen rather than the original
+   * language; each token's `wordOrder` still carries the Hebrew or Greek order.
+   */
   analysisByVerse: Record<string, NormalizedAnalysisToken[]>;
   analysis: NormalizedAnalysisToken[];
   counts: ContextCounts;

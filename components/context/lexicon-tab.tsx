@@ -122,8 +122,8 @@ function LexiconEntryCard({
 }) {
   const detail = detailState?.data;
 
-  // `passageTokens` is already in reading order, so the first one is where this
-  // word enters the passage.
+  // `passageTokens` is already in the reading order of the translation, so the
+  // first one is where this word enters the passage.
   const firstOccurrenceLabel =
     showFirstOccurrence && passageTokens[0]
       ? (parseOsisReference(passageTokens[0].verseId)?.label ?? null)
