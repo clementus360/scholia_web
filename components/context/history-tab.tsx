@@ -6,6 +6,7 @@ import type {
   NormalizedArticle,
   NormalizedEraBackground,
   NormalizedEvent,
+  NormalizedExternalArticle,
   NormalizedGroup,
   NormalizedPerson,
   NormalizedPersonRelation,
@@ -31,6 +32,7 @@ function HistoryTabComponent({
   world,
   events,
   articles,
+  external,
   groups,
   people,
   counts,
@@ -39,6 +41,7 @@ function HistoryTabComponent({
   world: NormalizedWorld | null;
   events: NormalizedEvent[];
   articles: NormalizedArticle[];
+  external: NormalizedExternalArticle[];
   groups: NormalizedGroup[];
   people: NormalizedPerson[];
   counts: ContextCounts;
@@ -46,11 +49,16 @@ function HistoryTabComponent({
   const peopleWithFamily = people.filter((person) => person.relations.length > 0);
   const leadEvent = events[0] ?? null;
 
+  // Two different kinds of claim, so they never share a list. See SourcedCard.
+  const sourcedHistory = external.filter((item) => item.kind === "history");
+  const parallels = external.filter((item) => item.kind === "parallel");
+
   const hasAnything =
     setting !== null ||
     world !== null ||
     leadEvent !== null ||
     articles.length > 0 ||
+    external.length > 0 ||
     groups.length > 0 ||
     peopleWithFamily.length > 0;
 
@@ -68,12 +76,24 @@ function HistoryTabComponent({
       {setting ? <SettingCard setting={setting} /> : null}
       {leadEvent ? <EventChainCard event={leadEvent} /> : null}
 
+      {sourcedHistory.length > 0 ? (
+        <SourcedSection label="Outside the text" articles={sourcedHistory} />
+      ) : null}
+
       {world?.backgrounds.map((background) => (
         <BackgroundCard key={background.id} background={background} />
       ))}
 
       {world && world.rulers.length > 0 ? <RulersCard world={world} /> : null}
       {world && world.events.length > 0 ? <WorldEventsCard world={world} /> : null}
+
+      {parallels.length > 0 ? (
+        <SourcedSection
+          label="Texts from the same world"
+          articles={parallels}
+          note="Ancient writings that share motifs with this passage, shown for comparison. Scholia takes no view on how they relate to it."
+        />
+      ) : null}
 
       {peopleWithFamily.length > 0 ? <FamilyCard people={peopleWithFamily} /> : null}
 
@@ -200,6 +220,121 @@ function EventChainCard({ event }: { event: NormalizedEvent }) {
       {event.notes ? <p className="mt-3 text-xs leading-5 text-[#6f6458]">{event.notes}</p> : null}
     </ContextCard>
   );
+}
+
+/**
+ * A run of quoted encyclopedia articles under one heading.
+ *
+ * The heading and the optional note carry the whole editorial position of this
+ * feature, so they are worth reading carefully. "Outside the text" is history
+ * of the world the passage sits in — attested rulers, archaeology, empires —
+ * and stands beside the corpus material without apology. "Texts from the same
+ * world" is a comparison between writings, which is a contested business, and
+ * carries a note saying the app is not making the argument.
+ */
+function SourcedSection({
+  label,
+  articles,
+  note,
+}: {
+  label: string;
+  articles: NormalizedExternalArticle[];
+  note?: string;
+}) {
+  return (
+    <ContextCard className="p-4">
+      <CardLabel>{label}</CardLabel>
+
+      {note ? <p className="mt-2 text-[11px] leading-4 text-[#a09488]">{note}</p> : null}
+
+      <div className="mt-3 space-y-3">
+        {articles.map((article) => (
+          <SourcedCard key={article.id} article={article} />
+        ))}
+      </div>
+
+      <p className="mt-3 border-t border-black/6 pt-2 text-[11px] leading-4 text-[#a09488]">
+        Quoted from Wikipedia, CC BY-SA 4.0. Which articles appear here was decided automatically;
+        the wording is the source&rsquo;s own.
+      </p>
+    </ContextCard>
+  );
+}
+
+/**
+ * One quoted article.
+ *
+ * The visual separation between the quotation and the relevance line is the
+ * point of this card: the extract is the source's own words and the line above
+ * it is Scholia's reason for showing it here. Blurring the two would be the one
+ * way this feature could mislead, so the extract is set as a blockquote against
+ * a rule and the relevance sits outside it.
+ */
+function SourcedCard({ article }: { article: NormalizedExternalArticle }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const isLong = article.extract.length > 240;
+  const shown = isExpanded || !isLong ? article.extract : `${article.extract.slice(0, 240).trimEnd()}…`;
+
+  return (
+    <div>
+      <h4 className="text-sm font-semibold text-[#241d17]">
+        {article.title}
+        {article.description ? (
+          <span className="ml-1.5 text-xs font-normal text-[#8a7f74]">{article.description}</span>
+        ) : null}
+      </h4>
+
+      {article.relevance ? (
+        <p className="mt-1 flex items-start gap-1.5 text-[11px] leading-4 text-[#a58d73]">
+          <span aria-hidden="true">·</span>
+          <span>{article.relevance}</span>
+        </p>
+      ) : null}
+
+      <blockquote className="mt-2 border-l-2 border-[#e2d8ca] pl-2.5">
+        <p className="text-xs leading-5 text-[#6f6458]">{shown}</p>
+      </blockquote>
+
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+        {isLong ? (
+          <button
+            type="button"
+            onClick={() => setIsExpanded((current) => !current)}
+            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b06b36] transition hover:text-[#db6700]"
+          >
+            {isExpanded ? "Show less" : "Read more"}
+          </button>
+        ) : null}
+
+        <a
+          href={article.url}
+          target="_blank"
+          rel="noreferrer"
+          className="text-[11px] font-medium text-[#b06b36] underline decoration-[#e2d8ca] underline-offset-2 transition hover:text-[#db6700]"
+        >
+          Wikipedia
+        </a>
+
+        {article.retrieved ? (
+          <span className="text-[11px] text-[#a09488]">as of {formatRetrieved(article.retrieved)}</span>
+        ) : null}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The revision timestamp, as a date. The article a reader follows the link to
+ * may well have changed since, which is exactly why the date is shown.
+ */
+function formatRetrieved(timestamp: string): string {
+  const parsed = new Date(timestamp);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return timestamp;
+  }
+
+  return parsed.toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" });
 }
 
 /** A written background piece on the era, collapsed to its opening by default. */

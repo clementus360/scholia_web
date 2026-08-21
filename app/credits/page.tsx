@@ -80,8 +80,7 @@ export default function CreditsPage() {
 
       <LegalSection id="sharealike" title="ShareAlike, and what it means here">
         <p>
-          The Theographic dataset - the people, events and timeline behind the History, People and
-          Events tabs - is published under{" "}
+          Two things in Scholia are published under{" "}
           <a
             href="https://creativecommons.org/licenses/by-sa/4.0/"
             target="_blank"
@@ -89,10 +88,13 @@ export default function CreditsPage() {
           >
             CC BY-SA 4.0
           </a>
-          . ShareAlike means an adaptation of that data has to be offered back under the same
-          licence. Scholia reshapes it to link people and events to verses, so the parts of
-          Scholia&apos;s database that are derived from Theographic are themselves available under
-          CC BY-SA 4.0.
+          : the Theographic dataset - the people, events and timeline behind the History, People and
+          Events tabs - and the Wikipedia articles quoted in the History tab. ShareAlike means an
+          adaptation has to be offered back under the same licence. Scholia reshapes the Theographic
+          data to link people and events to verses, so the parts of Scholia&apos;s database derived
+          from it are themselves available under CC BY-SA 4.0. The Wikipedia extracts are quoted
+          rather than adapted, and each one is attributed and linked back to the article and
+          revision it came from where it appears.
         </p>
         <p>
           If you want those derived files, write to{" "}

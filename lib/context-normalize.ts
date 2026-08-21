@@ -13,6 +13,7 @@ import type {
   NormalizedEraBackground,
   NormalizedEvent,
   NormalizedEventRef,
+  NormalizedExternalArticle,
   NormalizedGroup,
   NormalizedLexiconEntry,
   NormalizedLocation,
@@ -528,6 +529,50 @@ function normalizeArticle(value: unknown, index: number): NormalizedArticle | nu
 }
 
 /**
+ * A quoted article is only worth showing if it still carries the two things
+ * that make it a citation rather than an assertion: the text itself and a link
+ * back to where it came from. Either missing and the row is dropped.
+ */
+function normalizeExternalArticle(
+  value: unknown,
+  index: number,
+): NormalizedExternalArticle | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const title = asString(value.title);
+  const extract = asString(value.extract);
+  const url = asString(value.url);
+
+  if (!title || !extract || !url) {
+    return null;
+  }
+
+  const scope = asString(value.scope) === "event" ? "event" : "book";
+  // Anything not explicitly marked as history is treated as a parallel, which
+  // is the cautious default: it is shown with a disclaimer, so a mislabelled
+  // row understates its standing rather than overstating it.
+  const kind = asString(value.kind) === "history" ? "history" : "parallel";
+  const revision = Number(value.revision);
+
+  return {
+    id: asString(value.id) || `external-${index}`,
+    wikidataId: asString(value.wikidata_id),
+    title,
+    description: asString(value.description),
+    extract,
+    url,
+    revision: Number.isFinite(revision) ? revision : 0,
+    retrieved: asString(value.retrieved),
+    license: asString(value.license),
+    relevance: asString(value.relevance),
+    scope,
+    kind,
+  };
+}
+
+/**
  * `sort_key` is the dataset's own chronological ordering, so it wins whenever
  * it is present. Events without one fall to the end in title order rather than
  * being interleaved on a key they do not have.
@@ -904,6 +949,16 @@ export function normalizeVerseContext(
     (article) => article.term.toLowerCase(),
   );
 
+  // Deduped on the Wikidata id rather than the title: the server already orders
+  // history before parallels and specific before general, so the first copy of
+  // an article is the one worth keeping.
+  const external = dedupeBy(
+    asArray(record.external)
+      .map((item, index) => normalizeExternalArticle(item, index))
+      .filter((item): item is NormalizedExternalArticle => item !== null),
+    (article) => article.id,
+  );
+
   const lexiconEntries = dedupeBy(
     asArray(record.lexicon)
       .map((item, index) => normalizeLexiconEntry(item, index))
@@ -980,6 +1035,7 @@ export function normalizeVerseContext(
     setting,
     world,
     articles,
+    external,
     lexicon,
     crossReferences,
     analysis: alignedAnalysis,

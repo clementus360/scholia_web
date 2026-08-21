@@ -227,7 +227,7 @@ export const SOURCE_GROUPS: SourceGroup[] = [
     id: "people-events",
     title: "People, events and the timeline",
     blurb:
-      "Who appears in a passage, when it happened, and the dictionary articles behind the History tab.",
+      "Who appears in a passage, when it happened, and the reference and background articles behind the History tab.",
     entries: [
       {
         id: "theographic",
@@ -237,7 +237,7 @@ export const SOURCE_GROUPS: SourceGroup[] = [
         license: "cc-by-sa-4",
         usedFor:
           "People, people groups, events, dates, the verse-by-verse links between them, and the timeline in the People, Events and History tabs.",
-        note: "This is the one ShareAlike dataset in Scholia. Anything built on it has to be shared under CC BY-SA 4.0 - see the note below on what that means here.",
+        note: "A ShareAlike dataset: anything built on it has to be shared under CC BY-SA 4.0 - see the note below on what that means here. The quoted Wikipedia articles carry the same condition.",
       },
       {
         id: "world-context",
@@ -257,6 +257,26 @@ export const SOURCE_GROUPS: SourceGroup[] = [
         license: "public-domain",
         usedFor: "The dictionary articles shown for people, places and terms.",
         note: "A nineteenth-century work. It is out of copyright, and also out of date in places - read it as a historical reference, not as current scholarship.",
+      },
+      {
+        id: "wikipedia",
+        name: "Wikipedia",
+        steward: "Wikipedia contributors",
+        stewardHref: "https://en.wikipedia.org/",
+        license: "cc-by-sa-4",
+        usedFor:
+          "The quoted articles under “Outside the text” and “Texts from the same world” in the History tab - the empires, foreign rulers, cities, inscriptions and archaeology surrounding a passage.",
+        note: "Each card quotes the opening of its article word for word and links back to the page and the revision quoted, so nothing here is a paraphrase. Which article is attached to which passage was decided by an automated process rather than by an editor: a language model proposed candidates and filtered them, but every candidate had to resolve to a real Wikidata entity with a real article or it was dropped, and the model wrote none of the text shown.",
+      },
+      {
+        id: "wikidata",
+        name: "Wikidata",
+        steward: "Wikidata contributors",
+        stewardHref: "https://www.wikidata.org/",
+        license: "public-domain",
+        usedFor:
+          "Resolving a proposed article title to an actual entity before anything is quoted, and checking regnal dates for the world context.",
+        note: "Wikidata releases its statements under CC0, which waives copyright entirely. It is used here as the check that turns a suggested search term into a citation: a term that names no real entity never reaches a reader.",
       },
     ],
   },

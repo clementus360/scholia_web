@@ -252,6 +252,44 @@ export type NormalizedArticle = {
   source: string;
 };
 
+/**
+ * An encyclopedia article on the world a passage sits in, quoted from its
+ * source rather than summarised.
+ *
+ * `extract` is the article's own opening text; nothing in Scholia rewrites it.
+ * `revision` and `retrieved` pin the quotation to the version it was taken
+ * from, which is what keeps the citation checkable once the live page moves on.
+ * `relevance` is the one clause saying why it was attached here - the only
+ * field that came out of the compilation step rather than the source, which is
+ * why the card labels it rather than presenting it as the article's own words.
+ */
+export type NormalizedExternalArticle = {
+  id: string;
+  wikidataId: string;
+  title: string;
+  /** One-line gloss, e.g. "King of Assyria". Often empty. */
+  description: string;
+  extract: string;
+  url: string;
+  /** 0 when the source did not report one. */
+  revision: number;
+  /** ISO timestamp of the quoted revision, or "" when unknown. */
+  retrieved: string;
+  license: string;
+  relevance: string;
+  /**
+   * "event" when tied to the episode this verse belongs to, "book" when it is
+   * background for the book as a whole.
+   */
+  scope: "event" | "book";
+  /**
+   * "history" for the world around the passage; "parallel" for another ancient
+   * text that resembles it. The two are rendered apart because they are
+   * different kinds of claim - see the History tab.
+   */
+  kind: "history" | "parallel";
+};
+
 export type NormalizedLexiconEntry = {
   strongsId: string;
   word: string;
@@ -323,6 +361,8 @@ export type NormalizedVerseContext = {
   /** Null when the passage has no date, and so no era to hang a world on. */
   world: NormalizedWorld | null;
   articles: NormalizedArticle[];
+  /** Sourced background on the world around the passage. Often empty. */
+  external: NormalizedExternalArticle[];
   lexicon: NormalizedLexiconEntry[];
   crossReferences: NormalizedCrossReference[];
   /**
