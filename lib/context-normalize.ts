@@ -13,6 +13,9 @@ import type {
   NormalizedEraBackground,
   NormalizedEvent,
   NormalizedEventRef,
+  NormalizedEntityArticle,
+  NormalizedEntityNeighbour,
+  NormalizedEntitySuggestion,
   NormalizedExternalArticle,
   NormalizedGroup,
   NormalizedLexiconEntry,
@@ -573,6 +576,94 @@ function normalizeExternalArticle(
 }
 
 /**
+ * A suggestion is only worth showing if it still names the thing it is about
+ * and carries at least one article. An entity the resolver could not match
+ * arrives with an empty list, and is dropped here rather than rendering as a
+ * heading with nothing under it.
+ */
+function normalizeEntitySuggestion(value: unknown): NormalizedEntitySuggestion | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const name = asString(value.name);
+  const entityId = asString(value.entity_id);
+
+  if (!name || !entityId) {
+    return null;
+  }
+
+  const kind = asString(value.kind);
+  const articles = asArray(value.articles)
+    .map((item) => normalizeEntityArticle(item))
+    .filter((item): item is NormalizedEntityArticle => item !== null);
+
+  if (articles.length === 0) {
+    return null;
+  }
+
+  return {
+    kind: kind === "person" || kind === "place" || kind === "event" || kind === "group" ? kind : "person",
+    entityId,
+    name,
+    // The API orders primaries first, but a client that trusted that and was
+    // wrong would quote a village as though it were the city, so it is sorted
+    // here rather than assumed.
+    articles: articles.sort((a, b) => (a.relation === b.relation ? 0 : a.relation === "primary" ? -1 : 1)),
+    neighbours: asArray(value.neighbours)
+      .map((item) => normalizeEntityNeighbour(item))
+      .filter((item): item is NormalizedEntityNeighbour => item !== null),
+  };
+}
+
+function normalizeEntityArticle(value: unknown): NormalizedEntityArticle | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const title = asString(value.title);
+  const url = asString(value.url);
+
+  if (!title || !url) {
+    return null;
+  }
+
+  const revision = Number(value.revision);
+
+  return {
+    id: asString(value.id),
+    wikidataId: asString(value.wikidata_id),
+    title,
+    description: asString(value.description),
+    extract: asString(value.extract),
+    url,
+    revision: Number.isFinite(revision) ? revision : 0,
+    retrieved: asString(value.retrieved),
+    // Anything not explicitly primary is treated as nearby, which is the
+    // cautious default: a mislabelled row understates its claim rather than
+    // asserting that a neighbouring village is the place itself.
+    relation: asString(value.relation) === "primary" ? "primary" : "nearby",
+    method: asString(value.method),
+    note: asString(value.note),
+  };
+}
+
+function normalizeEntityNeighbour(value: unknown): NormalizedEntityNeighbour | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const label = asString(value.label);
+  const targetId = asString(value.target_id);
+
+  if (!label || !targetId) {
+    return null;
+  }
+
+  return { targetId, label, relation: asString(value.relation) };
+}
+
+/**
  * `sort_key` is the dataset's own chronological ordering, so it wins whenever
  * it is present. Events without one fall to the end in title order rather than
  * being interleaved on a key they do not have.
@@ -959,6 +1050,13 @@ export function normalizeVerseContext(
     (article) => article.id,
   );
 
+  const suggestions = dedupeBy(
+    asArray(record.suggestions)
+      .map((item) => normalizeEntitySuggestion(item))
+      .filter((item): item is NormalizedEntitySuggestion => item !== null),
+    (suggestion) => `${suggestion.kind}/${suggestion.entityId}`,
+  );
+
   const lexiconEntries = dedupeBy(
     asArray(record.lexicon)
       .map((item, index) => normalizeLexiconEntry(item, index))
@@ -1036,6 +1134,7 @@ export function normalizeVerseContext(
     world,
     articles,
     external,
+    suggestions,
     lexicon,
     crossReferences,
     analysis: alignedAnalysis,

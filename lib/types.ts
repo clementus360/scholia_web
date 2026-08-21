@@ -290,6 +290,56 @@ export type NormalizedExternalArticle = {
   kind: "history" | "parallel";
 };
 
+/**
+ * One article reached through something a verse names.
+ *
+ * `relation` is the field that carries the claim. "primary" means the article
+ * is about the entity — the person, the place itself. "nearby" means only that
+ * it sits on the same ground: within a couple of kilometres of an ancient site
+ * there is usually a modern village, and calling that the place would be false.
+ * The UI quotes a primary and reduces everything else to a chip, so the
+ * difference stays visible without anyone having to read `method`.
+ */
+export type NormalizedEntityArticle = {
+  id: string;
+  wikidataId: string;
+  title: string;
+  description: string;
+  extract: string;
+  url: string;
+  revision: number;
+  retrieved: string;
+  relation: "primary" | "nearby";
+  /** How the match was made: coordinate+name, coordinate, genealogy, class, name. */
+  method: string;
+  /** One reader-facing sentence on why this link exists. */
+  note: string;
+};
+
+/** One hop out of a primary article. Carries no extract; the browser fetches
+ * that from Wikipedia when a reader actually opens it. */
+export type NormalizedEntityNeighbour = {
+  targetId: string;
+  label: string;
+  relation: string;
+};
+
+/**
+ * Outside reading for one thing the verse names, which is also how it renders.
+ *
+ * Grouping by entity states why each suggestion is present, and costs nothing
+ * when there is nothing to group: half of covered verses name a single entity,
+ * and for those this is one card with no visible structure at all.
+ */
+export type NormalizedEntitySuggestion = {
+  kind: "person" | "place" | "event" | "group";
+  entityId: string;
+  name: string;
+  /** Primary first, when there is one. A place with no name match has none. */
+  articles: NormalizedEntityArticle[];
+  neighbours: NormalizedEntityNeighbour[];
+};
+
 export type NormalizedLexiconEntry = {
   strongsId: string;
   word: string;
@@ -363,6 +413,8 @@ export type NormalizedVerseContext = {
   articles: NormalizedArticle[];
   /** Sourced background on the world around the passage. Often empty. */
   external: NormalizedExternalArticle[];
+  /** Outside reading for the people, places and events this verse names. */
+  suggestions: NormalizedEntitySuggestion[];
   lexicon: NormalizedLexiconEntry[];
   crossReferences: NormalizedCrossReference[];
   /**

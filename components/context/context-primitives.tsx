@@ -31,11 +31,25 @@ export function ContextTabSkeleton({ tab }: { tab: ContextTabKey }) {
   );
 }
 
-export function EmptyContextCard({ title, description }: { title: string; description: string }) {
+/**
+ * `action` is for the case where the thing the reader wanted is not here but is
+ * somewhere adjacent - a sibling view, another tab. An empty state that can say
+ * where to look next is worth more than one that only reports absence.
+ */
+export function EmptyContextCard({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="rounded-[18px] border border-dashed border-[#e2d8ca] bg-[#fffdf9] p-4 text-sm text-[#6f6458]">
       <p className="font-semibold text-[#241d17]">{title}</p>
       <p className="mt-2 leading-6">{description}</p>
+      {action ? <div className="mt-3">{action}</div> : null}
     </div>
   );
 }

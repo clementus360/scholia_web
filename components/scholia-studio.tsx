@@ -1498,6 +1498,7 @@ function ContextPanel({
           events={context.events}
           articles={context.articles}
           external={context.external}
+          suggestions={context.suggestions}
           groups={context.groups}
           people={context.people}
           counts={context.counts}

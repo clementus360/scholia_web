@@ -1,11 +1,12 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useRef, useState } from "react";
 import type {
   ContextCounts,
   NormalizedArticle,
   NormalizedEraBackground,
   NormalizedEvent,
+  NormalizedEntitySuggestion,
   NormalizedExternalArticle,
   NormalizedGroup,
   NormalizedPerson,
@@ -17,6 +18,7 @@ import type {
 } from "@/lib/types";
 import { cleanDictionaryText, formatHistoricalYear } from "@/lib/text-format";
 import { ContextCard, EmptyContextCard, Pill, TruncationNotice } from "@/components/context/context-primitives";
+import { FurtherReading } from "@/components/context/further-reading";
 
 /**
  * The historical setting of a passage: when it happened, who wrote the book it
@@ -27,12 +29,29 @@ import { ContextCard, EmptyContextCard, Pill, TruncationNotice } from "@/compone
  * verses and names a writing place for only eleven books — so each block
  * renders only when it has something to say.
  */
+/**
+ * The two halves of this tab make different kinds of claim, which is why they
+ * are separated rather than interleaved. "In the corpus" is what Scholia's own
+ * database asserts about a passage. "Further reading" is material Scholia
+ * points at but does not vouch for, quoted from its source and linked back.
+ *
+ * Keeping that line visible is the whole reason for the switcher. A reader
+ * should never have to work out which of the two they are looking at.
+ */
+const HISTORY_VIEWS = [
+  { key: "corpus", label: "In the corpus" },
+  { key: "reading", label: "Further reading" },
+] as const;
+
+type HistoryView = (typeof HISTORY_VIEWS)[number]["key"];
+
 function HistoryTabComponent({
   setting,
   world,
   events,
   articles,
   external,
+  suggestions,
   groups,
   people,
   counts,
@@ -42,10 +61,13 @@ function HistoryTabComponent({
   events: NormalizedEvent[];
   articles: NormalizedArticle[];
   external: NormalizedExternalArticle[];
+  suggestions: NormalizedEntitySuggestion[];
   groups: NormalizedGroup[];
   people: NormalizedPerson[];
   counts: ContextCounts;
 }) {
+  const [view, setView] = useState<HistoryView>("corpus");
+
   const peopleWithFamily = people.filter((person) => person.relations.length > 0);
   const leadEvent = events[0] ?? null;
 
@@ -53,32 +75,194 @@ function HistoryTabComponent({
   const sourcedHistory = external.filter((item) => item.kind === "history");
   const parallels = external.filter((item) => item.kind === "parallel");
 
-  const hasAnything =
+  const hasCorpus =
     setting !== null ||
     world !== null ||
     leadEvent !== null ||
     articles.length > 0 ||
-    external.length > 0 ||
     groups.length > 0 ||
     peopleWithFamily.length > 0;
+  const hasReading = external.length > 0 || suggestions.length > 0;
 
-  if (!hasAnything) {
+  // What the badge counts is what a reader will find: one entry per thing the
+  // verse names, plus the passage-scoped articles. Counting every article would
+  // promise thirty items and deliver five cards.
+  const readingCount = suggestions.length + external.length;
+
+  if (!hasCorpus && !hasReading) {
     return (
       <EmptyContextCard
         title="No historical setting"
-        description="The corpus has no date, event or reference article for this verse. Narrative passages usually carry more than poetry and proverbs do."
+        description="The corpus has no date, event or reference article for this verse, and nothing is cited from outside it either. Narrative passages usually carry more than poetry and proverbs do."
       />
     );
   }
 
   return (
     <div className="space-y-3">
+      <HistoryViewSwitcher view={view} onSelect={setView} readingCount={readingCount} />
+
+      <div
+        role="tabpanel"
+        id={`history-panel-${view}`}
+        aria-labelledby={`history-view-${view}`}
+        tabIndex={0}
+        className="space-y-3 rounded-[18px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#db6700]"
+      >
+        {view === "corpus" ? (
+          hasCorpus ? (
+            <CorpusView
+              setting={setting}
+              world={world}
+              leadEvent={leadEvent}
+              articles={articles}
+              groups={groups}
+              peopleWithFamily={peopleWithFamily}
+              counts={counts}
+            />
+          ) : (
+            <EmptyContextCard
+              title="Nothing in the corpus"
+              description="Scholia has no date, event, family or reference article for this verse — but there is material cited from outside it."
+              action={
+                <CrossViewButton onClick={() => setView("reading")}>
+                  Read what is cited →
+                </CrossViewButton>
+              }
+            />
+          )
+        ) : hasReading ? (
+          <ReadingView history={sourcedHistory} parallels={parallels} suggestions={suggestions} />
+        ) : (
+          <EmptyContextCard
+            title="Nothing cited from outside"
+            description="No encyclopedia article has been attached to this passage. Coverage is strongest where a passage names a place, a ruler or an empire that leaves a record of its own."
+            action={
+              <CrossViewButton onClick={() => setView("corpus")}>
+                ← Back to the corpus
+              </CrossViewButton>
+            }
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A two-way segmented control, deliberately quieter than the tab bar above it:
+ * this switches between two readings of one tab, not between tabs.
+ *
+ * Selection and focus move together, which is what an automatically-activated
+ * tablist does — with only two panels there is nothing to be gained by making
+ * the reader arrow across and then confirm.
+ */
+function HistoryViewSwitcher({
+  view,
+  onSelect,
+  readingCount,
+}: {
+  view: HistoryView;
+  onSelect: (view: HistoryView) => void;
+  readingCount: number;
+}) {
+  const tabRefs = useRef<Partial<Record<HistoryView, HTMLButtonElement | null>>>({});
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+      return;
+    }
+
+    const next = HISTORY_VIEWS.find((item) => item.key !== view);
+
+    if (!next) {
+      return;
+    }
+
+    event.preventDefault();
+    onSelect(next.key);
+    tabRefs.current[next.key]?.focus();
+  }
+
+  return (
+    <div
+      role="tablist"
+      aria-label="Historical context"
+      className="flex items-center gap-1 rounded-full border border-black/6 bg-[#f6efe6] p-1"
+    >
+      {HISTORY_VIEWS.map((item) => {
+        const selected = item.key === view;
+
+        return (
+          <button
+            key={item.key}
+            ref={(node) => {
+              tabRefs.current[item.key] = node;
+            }}
+            type="button"
+            role="tab"
+            id={`history-view-${item.key}`}
+            aria-selected={selected}
+            aria-controls={`history-panel-${item.key}`}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onSelect(item.key)}
+            onKeyDown={handleKeyDown}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+              selected ? "bg-white text-[#241d17] shadow-sm" : "text-[#8a7f74] hover:text-[#5e5142]"
+            }`}
+          >
+            {item.label}
+            {item.key === "reading" && readingCount > 0 ? (
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                  selected ? "bg-[#fce5cc] text-[#8a4d14]" : "bg-black/5 text-[#8a7f74]"
+                }`}
+              >
+                {readingCount}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Sends the reader to the other view from an empty one. */
+function CrossViewButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b06b36] transition hover:text-[#db6700]"
+    >
+      {children}
+    </button>
+  );
+}
+
+/** What Scholia's own database holds about the passage. */
+function CorpusView({
+  setting,
+  world,
+  leadEvent,
+  articles,
+  groups,
+  peopleWithFamily,
+  counts,
+}: {
+  setting: NormalizedSetting | null;
+  world: NormalizedWorld | null;
+  leadEvent: NormalizedEvent | null;
+  articles: NormalizedArticle[];
+  groups: NormalizedGroup[];
+  peopleWithFamily: NormalizedPerson[];
+  counts: ContextCounts;
+}) {
+  return (
+    <>
       {setting ? <SettingCard setting={setting} /> : null}
       {leadEvent ? <EventChainCard event={leadEvent} /> : null}
-
-      {sourcedHistory.length > 0 ? (
-        <SourcedSection label="Outside the text" articles={sourcedHistory} />
-      ) : null}
 
       {world?.backgrounds.map((background) => (
         <BackgroundCard key={background.id} background={background} />
@@ -86,14 +270,6 @@ function HistoryTabComponent({
 
       {world && world.rulers.length > 0 ? <RulersCard world={world} /> : null}
       {world && world.events.length > 0 ? <WorldEventsCard world={world} /> : null}
-
-      {parallels.length > 0 ? (
-        <SourcedSection
-          label="Texts from the same world"
-          articles={parallels}
-          note="Ancient writings that share motifs with this passage, shown for comparison. Scholia takes no view on how they relate to it."
-        />
-      ) : null}
 
       {peopleWithFamily.length > 0 ? <FamilyCard people={peopleWithFamily} /> : null}
 
@@ -115,7 +291,49 @@ function HistoryTabComponent({
       ))}
 
       <TruncationNotice shown={groups.length} total={counts.groups} noun="groups" />
-    </div>
+    </>
+  );
+}
+
+/**
+ * What Scholia cites but does not assert. The attribution sits once at the foot
+ * of the whole view rather than under each section: both sections are quoted
+ * from the same place under the same licence, and repeating the line twice made
+ * it read as boilerplate rather than as a statement about the text above it.
+ */
+function ReadingView({
+  history,
+  parallels,
+  suggestions,
+}: {
+  history: NormalizedExternalArticle[];
+  parallels: NormalizedExternalArticle[];
+  suggestions: NormalizedEntitySuggestion[];
+}) {
+  return (
+    <>
+      {/* Entity suggestions lead: they are about what this verse actually
+          names, while the sections below are background for the episode or the
+          book, and so are a step further out. */}
+      <FurtherReading suggestions={suggestions} />
+
+      {history.length > 0 ? <SourcedSection label="Outside the text" articles={history} /> : null}
+
+      {parallels.length > 0 ? (
+        <SourcedSection
+          label="Texts from the same world"
+          articles={parallels}
+          note="Ancient writings that share motifs with this passage, shown for comparison. Scholia takes no view on how they relate to it."
+        />
+      ) : null}
+
+      {history.length > 0 || parallels.length > 0 ? (
+        <p className="px-1 text-[11px] leading-4 text-[#a09488]">
+          Quoted from Wikipedia, CC BY-SA 4.0. Which articles appear here was decided automatically;
+          the wording is the source&rsquo;s own.
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -252,11 +470,6 @@ function SourcedSection({
           <SourcedCard key={article.id} article={article} />
         ))}
       </div>
-
-      <p className="mt-3 border-t border-black/6 pt-2 text-[11px] leading-4 text-[#a09488]">
-        Quoted from Wikipedia, CC BY-SA 4.0. Which articles appear here was decided automatically;
-        the wording is the source&rsquo;s own.
-      </p>
     </ContextCard>
   );
 }
