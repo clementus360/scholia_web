@@ -5,6 +5,9 @@
  * next edited and saved.
  */
 
+/** Matches `VERSE_HIGHLIGHT_COLOR`, the rose new references are given. */
+const LEGACY_REFERENCE_HIGHLIGHT = "#f6d5dd";
+
 export function stripHtml(content: string): string {
   if (!content) {
     return "";
@@ -47,10 +50,21 @@ export function normalizeNoteHtml(html: string): string {
   convertQuillLists(doc, root);
   convertQuillCodeBlocks(doc, root);
 
-  // The old reference highlighting, applied as colour spans by Quill. The
-  // block editor draws reference chips itself, so the colours are dropped.
+  // Quill coloured references with inline-styled spans. Those with a
+  // background become highlighter marks, so old notes keep their highlighted
+  // references; any other styled span is unwrapped.
   root.querySelectorAll("span[style]").forEach((span) => {
     if (span.closest(".verse-quote")) return;
+
+    if (/background/i.test(span.getAttribute("style") ?? "")) {
+      const mark = doc.createElement("mark");
+      mark.setAttribute("data-color", LEGACY_REFERENCE_HIGHLIGHT);
+      mark.setAttribute("style", `background-color: ${LEGACY_REFERENCE_HIGHLIGHT}`);
+      mark.append(...Array.from(span.childNodes));
+      span.replaceWith(mark);
+      return;
+    }
+
     span.replaceWith(...Array.from(span.childNodes));
   });
 

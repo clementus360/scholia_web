@@ -234,12 +234,41 @@ export function referenceAt(state: EditorState, pos: number): ReferenceRange | n
   return findReferenceRanges(state.doc).find((range) => pos >= range.from && pos <= range.to) ?? null;
 }
 
+/** The highlighter colour a newly written reference gets: the palette's rose. */
+export const VERSE_HIGHLIGHT_COLOR = "#f6d5dd";
+
 const verseReferenceKey = new PluginKey("verseReferenceLinks");
+const verseHighlightKey = new PluginKey<number[]>("verseReferenceHighlight");
 
 /**
- * Makes written references open in the sidebar when clicked. They are not
- * styled: the note keeps whatever the writer gave it, and highlighting is left
- * to the highlighter.
+ * Whether the reference at `range` may still be in the middle of being typed:
+ * the cursor is inside it, or just past a ":" or "-" that a verse number or
+ * range end is about to follow ("John 3:16-").
+ */
+function isStillTyping(state: EditorState, range: ReferenceRange): boolean {
+  const { selection } = state;
+  if (!selection.empty) return false;
+
+  const cursor = selection.from;
+  if (cursor >= range.from && cursor <= range.to) return true;
+
+  if (cursor === range.to + 1) {
+    const next = state.doc.textBetween(range.to, range.to + 1);
+    return next === ":" || next === "-" || next === "\u2013";
+  }
+
+  return false;
+}
+
+/**
+ * Makes written references open in the sidebar when clicked, and gives each
+ * newly written one an ordinary highlighter mark - the same mark the toolbar
+ * applies, so it can be recoloured or cleared like any other highlight.
+ *
+ * The mark is added only once a reference is finished (the cursor has moved
+ * past it), so text typed straight after it does not inherit the highlight,
+ * and only to references that were just written: one whose highlight was
+ * removed on purpose is left alone.
  */
 export const VerseReferenceLinks = Extension.create<{ onSelect: (osisId: string) => void }>({
   name: "verseReferenceLinks",
@@ -262,9 +291,79 @@ export const VerseReferenceLinks = Extension.create<{ onSelect: (osisId: string)
           },
         },
       }),
+
+      // State: the start positions of references written but not yet
+      // highlighted.
+      new Plugin<number[]>({
+        key: verseHighlightKey,
+        state: {
+          init: () => [],
+          apply: (tr, pending, oldState, newState) => {
+            let next = tr.docChanged ? pending.map((pos) => tr.mapping.map(pos, -1)) : pending;
+
+            const settled = tr.getMeta(verseHighlightKey) as number[] | undefined;
+            if (settled) next = next.filter((pos) => !settled.includes(pos));
+
+            // Content loaded wholesale is not something the writer just typed.
+            if (tr.docChanged && !settled && !tr.getMeta("preventUpdate")) {
+              const known = new Set(
+                findReferenceRanges(oldState.doc).map(
+                  (range) => `${tr.mapping.map(range.from, -1)}:${tr.mapping.map(range.to)}:${range.osisId}`,
+                ),
+              );
+
+              for (const range of findReferenceRanges(newState.doc)) {
+                if (!known.has(`${range.from}:${range.to}:${range.osisId}`)) next.push(range.from);
+              }
+            }
+
+            return [...new Set(next)];
+          },
+        },
+        appendTransaction: (_transactions, _oldState, newState) => {
+          const pending = verseHighlightKey.getState(newState) ?? [];
+          if (pending.length === 0) return null;
+
+          const highlight = newState.schema.marks.highlight;
+          const ranges = findReferenceRanges(newState.doc);
+          const tr = newState.tr;
+          const settled: number[] = [];
+
+          for (const pos of pending) {
+            const range = ranges.find((candidate) => candidate.from === pos);
+
+            if (!range) {
+              settled.push(pos);
+              continue;
+            }
+
+            if (isStillTyping(newState, range)) continue;
+
+            settled.push(pos);
+
+            if (highlight && !isFullyHighlighted(newState, range)) {
+              tr.addMark(range.from, range.to, highlight.create({ color: VERSE_HIGHLIGHT_COLOR }));
+            }
+          }
+
+          if (settled.length === 0) return null;
+
+          return tr.setMeta(verseHighlightKey, settled);
+        },
+      }),
     ];
   },
 });
+
+function isFullyHighlighted(state: EditorState, range: ReferenceRange): boolean {
+  let covered = true;
+
+  state.doc.nodesBetween(range.from, range.to, (node) => {
+    if (node.isText && !node.marks.some((mark) => mark.type.name === "highlight")) covered = false;
+  });
+
+  return covered;
+}
 
 /* -------------------------------------------------------------------------- */
 /* Slash commands                                                             */

@@ -16,6 +16,7 @@ import {
   SlashCommand,
   VerseNumber,
   VerseQuote,
+  VERSE_HIGHLIGHT_COLOR,
   VerseReferenceLinks,
   findReferenceRanges,
   referenceAt,
@@ -42,7 +43,7 @@ type RichNoteEditorProps = {
 /** Highlighter colours, soft enough to read through. */
 export const HIGHLIGHT_COLORS = [
   { name: "Yellow", color: "#fbeeb0" },
-  { name: "Rose", color: "#f6d5dd" },
+  { name: "Rose", color: VERSE_HIGHLIGHT_COLOR },
   { name: "Green", color: "#d6ecd2" },
   { name: "Blue", color: "#d5e5f5" },
   { name: "Purple", color: "#e5dbf3" },
@@ -357,7 +358,7 @@ export function RichNoteEditor({
             <kbd className="rounded border border-black/10 bg-[#f6f2f3] px-1 font-sans text-[11px]">/</kbd> for blocks
           </span>
           <span>Select text to highlight</span>
-          <span>References like John 3:16 link to the sidebar</span>
+          <span>References like John 3:16 are highlighted and open in the sidebar</span>
           <button
             type="button"
             onClick={toggleFullWidth}
