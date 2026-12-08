@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { findReferenceMatches, formatReferenceLabel } from "@/lib/reference";
 import { RichNoteEditor } from "@/components/rich-note-editor";
@@ -29,7 +28,8 @@ import { CrossReferencesTab } from "@/components/context/cross-references-tab";
 import { EventsTab } from "@/components/context/events-tab";
 import { GeographyTab } from "@/components/context/geography-tab";
 import { HistoryTab } from "@/components/context/history-tab";
-import { LexiconTab } from "@/components/context/lexicon-tab";
+import { LexiconTab, lexiconEntryElementId } from "@/components/context/lexicon-tab";
+import { InteractiveVerseLines } from "@/components/context/verse-word-text";
 import { PeopleTab } from "@/components/context/people-tab";
 
 type ContextResult = {
@@ -68,6 +68,20 @@ function isUnresolvedVerseError(error: unknown): error is ApiError {
  * Single-verse and range responses are collapsed onto one verse list during
  * normalization, so both cases are just "does the list have anything in it".
  */
+const CONTEXT_SIDEBAR_MIN_WIDTH = 340;
+
+/**
+ * The context sidebar's starting width: a fixed share of the window, so on a
+ * large monitor the verse and its context get room instead of a narrow strip.
+ */
+function defaultContextSidebarWidth(viewportWidth: number): number {
+  return Math.round(Math.min(560, Math.max(CONTEXT_SIDEBAR_MIN_WIDTH, viewportWidth * 0.23)));
+}
+
+function maxContextSidebarWidth(viewportWidth: number): number {
+  return Math.max(620, Math.round(viewportWidth * 0.4));
+}
+
 function hasValidVerseData(context: NormalizedVerseContext | null): boolean {
   return (context?.verses.length ?? 0) > 0;
 }
@@ -94,7 +108,10 @@ export function ScholiaStudio() {
   const [isNotesSidebarOpen, setIsNotesSidebarOpen] = useState(false);
   const [isContextSidebarOpen, setIsContextSidebarOpen] = useState(false);
   const [isDesktopLayout, setIsDesktopLayout] = useState(false);
-  const [contextSidebarWidth, setContextSidebarWidth] = useState(360);
+  const [contextSidebarWidth, setContextSidebarWidth] = useState(CONTEXT_SIDEBAR_MIN_WIDTH);
+  // Once the reader drags the sidebar to a width, it stops following the
+  // window size.
+  const hasResizedContextSidebarRef = useRef(false);
   const [lexiconDetails, setLexiconDetails] = useState<LexiconDetailsState>({});
   const [contextResult, setContextResult] = useState<ContextResult>({
     data: null,
@@ -147,8 +164,9 @@ export function ScholiaStudio() {
 
     const startX = event.clientX;
     const startWidth = contextSidebarWidth;
-    const minWidth = 320;
-    const maxWidth = 620;
+    const minWidth = CONTEXT_SIDEBAR_MIN_WIDTH;
+    const maxWidth = maxContextSidebarWidth(window.innerWidth);
+    hasResizedContextSidebarRef.current = true;
 
     const handlePointerMove = (moveEvent: PointerEvent) => {
       const delta = startX - moveEvent.clientX;
@@ -193,6 +211,10 @@ export function ScholiaStudio() {
     const syncLayout = (matches: boolean) => {
       setIsDesktopLayout(matches);
 
+      if (matches && !hasResizedContextSidebarRef.current) {
+        setContextSidebarWidth(defaultContextSidebarWidth(window.innerWidth));
+      }
+
       if (matches) {
         setIsNotesSidebarOpen(true);
         setIsContextSidebarOpen(true);
@@ -208,10 +230,20 @@ export function ScholiaStudio() {
       syncLayout(event.matches);
     };
 
+    // Keep the sidebar in proportion as the window is resized, until the
+    // reader picks a width of their own.
+    const onResize = () => {
+      if (mediaQuery.matches && !hasResizedContextSidebarRef.current) {
+        setContextSidebarWidth(defaultContextSidebarWidth(window.innerWidth));
+      }
+    };
+
     mediaQuery.addEventListener("change", onChange);
+    window.addEventListener("resize", onResize);
 
     return () => {
       mediaQuery.removeEventListener("change", onChange);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 
@@ -659,6 +691,19 @@ export function ScholiaStudio() {
     }
   };
 
+  // A verse word's hover card links to the word's full entry: switch to the
+  // Lexicon tab, then scroll to the entry once the tab has rendered.
+  const handleOpenLexiconEntry = useCallback((strongsId: string) => {
+    setActiveTab("lexicon");
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById(lexiconEntryElementId(strongsId))
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  }, []);
+
   const contextBody = (
     <ContextPanel
       activeTab={activeTab}
@@ -716,10 +761,10 @@ export function ScholiaStudio() {
           />
         ) : null}
 
-        <section className="flex min-w-0 flex-1 flex-col  bg-[#fcfaf7] px-5 py-5 lg:border-y-0 lg:px-7 lg:py-6">
+        <section className="flex min-w-0 flex-1 flex-col  bg-[#fcf7f8] px-5 py-5 lg:border-y-0 lg:px-7 lg:py-6 2xl:px-10 2xl:py-8">
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
             <div className="w-full">
-              <p className="text-xs uppercase tracking-[0.24em] text-[#b06b36]">Scholia Notes</p>
+              <p className="text-xs uppercase tracking-[0.24em] text-[#892a42]">Scholia Notes</p>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
                 <input
                   aria-label="Note title"
@@ -746,7 +791,7 @@ export function ScholiaStudio() {
                     onClick={() => setNotePendingDeletion(activeNote)}
                     aria-label="Delete note"
                     title="Delete note"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#f0c5bd] bg-[#fff3ef] text-[#a53e1f] transition hover:bg-[#ffe8e2]"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#f0bdc4] bg-[#ffeff1] text-[#a51f31] transition hover:bg-[#ffe2e6]"
                   >
                     <TrashIcon />
                   </button>
@@ -755,7 +800,7 @@ export function ScholiaStudio() {
               <p className="mt-2 text-sm text-[#7e7468]">
                 Write sermon notes, reading observations, or a simple thought flow while the verse context hydrates beside you.
               </p>
-              {notesError ? <p className="mt-2 text-sm text-[#a53e1f]">{notesError}</p> : null}
+              {notesError ? <p className="mt-2 text-sm text-[#a51f31]">{notesError}</p> : null}
             </div>
           </div>
 
@@ -784,8 +829,8 @@ export function ScholiaStudio() {
                     type="button"
                     onClick={() => handleSelectVerse(verseId)}
                     className={`rounded-full px-3 py-1 text-xs font-medium transition ${selected
-                      ? "bg-[#db6700] text-white"
-                      : "bg-[#f3e5d5] text-[#7b4b17] hover:bg-[#ecd3b4]"
+                      ? "bg-[#8f1b38] text-white"
+                      : "bg-[#ecdce0] text-[#601226] hover:bg-[#dfc1c8]"
                       }`}
                   >
                     {formatReferenceLabel(verseId)}
@@ -796,7 +841,7 @@ export function ScholiaStudio() {
               <span className="text-[#988c7c]">No verses added yet.</span>
             )}
             {verseError ? (
-              <p className="w-full text-sm text-[#a53e1f]">{verseError}</p>
+              <p className="w-full text-sm text-[#a51f31]">{verseError}</p>
             ) : null}
           </div>
 
@@ -807,7 +852,7 @@ export function ScholiaStudio() {
                 setIsContextSidebarOpen(true);
                 setIsNotesSidebarOpen(false);
               }}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#db6700] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#bf5b00]"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#8f1b38] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#7d1831]"
             >
               <SidebarToggleIcon side="right" isOpen={false} />
               Show context for {selectedReferenceLabel}
@@ -820,6 +865,9 @@ export function ScholiaStudio() {
             <ContextRail
               selectedReferenceLabel={selectedReferenceLabel}
               verseLines={contextResult.data?.verses ?? []}
+              verseContext={contextResult.data}
+              lexiconDetails={lexiconDetails}
+              onOpenLexiconEntry={handleOpenLexiconEntry}
               contextError={contextResult.error}
               isLoading={contextResult.loading}
               context={contextBody}
@@ -847,7 +895,7 @@ export function ScholiaStudio() {
           }}
           aria-label="Show notes sidebar"
           title="Show notes sidebar"
-          className="fixed left-4 top-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#db6700] text-white shadow-[0_14px_34px_rgba(97,58,12,0.3)] transition hover:scale-[1.03] hover:bg-[#bf5b00] lg:top-5"
+          className="fixed left-4 top-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#8f1b38] text-white shadow-[0_14px_34px_rgba(71,14,28,0.3)] transition hover:scale-[1.03] hover:bg-[#7d1831] lg:top-5"
         >
           <SidebarToggleIcon side="left" isOpen={false} />
         </button>
@@ -864,7 +912,7 @@ export function ScholiaStudio() {
           }}
           aria-label="Show context sidebar"
           title="Show context sidebar"
-          className="fixed right-4 top-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#db6700] text-white shadow-[0_14px_34px_rgba(97,58,12,0.3)] transition hover:scale-[1.03] hover:bg-[#bf5b00] lg:top-5"
+          className="fixed right-4 top-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#8f1b38] text-white shadow-[0_14px_34px_rgba(71,14,28,0.3)] transition hover:scale-[1.03] hover:bg-[#7d1831] lg:top-5"
         >
           <SidebarToggleIcon side="right" isOpen={false} />
         </button>
@@ -909,6 +957,9 @@ export function ScholiaStudio() {
             <ContextRail
               selectedReferenceLabel={selectedReferenceLabel}
               verseLines={contextResult.data?.verses ?? []}
+              verseContext={contextResult.data}
+              lexiconDetails={lexiconDetails}
+              onOpenLexiconEntry={handleOpenLexiconEntry}
               contextError={contextResult.error}
               isLoading={contextResult.loading}
               context={contextBody}
@@ -949,7 +1000,7 @@ function StudioSkeleton({ isDesktopLayout }: { isDesktopLayout: boolean }) {
         className="flex h-full w-full flex-col overflow-hidden bg-white/72 backdrop-blur-md lg:flex-row"
       >
         {isDesktopLayout ? (
-          <aside className="h-full w-65 shrink-0 bg-white px-4 py-5">
+          <aside className="h-full w-65 shrink-0 bg-white px-4 py-5 2xl:w-72 min-[1920px]:w-80">
             <Skeleton className="h-4 w-16" />
             <Skeleton className="mt-4 h-11 w-full rounded-full" />
             <div className="mt-6 space-y-2">
@@ -964,7 +1015,7 @@ function StudioSkeleton({ isDesktopLayout }: { isDesktopLayout: boolean }) {
           </aside>
         ) : null}
 
-        <section className="flex min-w-0 flex-1 flex-col bg-[#fcfaf7] px-5 py-5 lg:px-7 lg:py-6">
+        <section className="flex min-w-0 flex-1 flex-col bg-[#fcf7f8] px-5 py-5 lg:px-7 lg:py-6">
           <Skeleton className="h-2.5 w-28" />
           <Skeleton className="mt-3 h-7 w-2/5" />
           <SkeletonLines count={2} className="mt-4" />
@@ -976,10 +1027,10 @@ function StudioSkeleton({ isDesktopLayout }: { isDesktopLayout: boolean }) {
 
         {isDesktopLayout ? (
           <aside className="h-full w-90 shrink-0 border-l border-black/6 bg-white px-4 py-5">
-            <div className="rounded-3xl border border-black/6 bg-[#fffdf9] p-4">
+            <div className="rounded-3xl border border-black/6 bg-[#fefafb] p-4">
               <Skeleton className="h-3 w-20" />
               <Skeleton className="mt-4 h-8 w-2/3" />
-              <div className="mt-4 rounded-[14px] bg-[#fae7d2] px-4 py-3">
+              <div className="mt-4 rounded-[14px] bg-[#f1dbe0] px-4 py-3">
                 <SkeletonLines count={3} />
               </div>
             </div>
@@ -1042,8 +1093,8 @@ function DeleteNoteModal({
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-4 py-6 backdrop-blur-[2px]">
-      <div className="w-full max-w-md rounded-[28px] border border-black/8 bg-[#fffdf9] p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#b06b36]">Are you sure?</p>
+      <div className="w-full max-w-md rounded-[28px] border border-black/8 bg-[#fefafb] p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#892a42]">Are you sure?</p>
         <h3 className="mt-3 text-2xl font-semibold tracking-tight text-[#1d1813]">Delete this note?</h3>
         <p className="mt-3 text-sm leading-6 text-[#6f6458]">
           &quot;{noteTitle || "Untitled Note"}&quot; will be permanently removed. This cannot be undone.
@@ -1054,7 +1105,7 @@ function DeleteNoteModal({
             type="button"
             onClick={onCancel}
             disabled={isDeleting}
-            className="rounded-full border border-black/8 bg-white px-4 py-2 text-sm font-medium text-[#5e5449] transition hover:bg-[#f8f5f0] disabled:cursor-not-allowed"
+            className="rounded-full border border-black/8 bg-white px-4 py-2 text-sm font-medium text-[#5e5449] transition hover:bg-[#f6f2f3] disabled:cursor-not-allowed"
           >
             Cancel
           </button>
@@ -1062,7 +1113,7 @@ function DeleteNoteModal({
             type="button"
             onClick={onConfirm}
             disabled={isDeleting}
-            className="rounded-full bg-[#b63b1f] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#9f3219] disabled:cursor-not-allowed disabled:bg-[#d3a496]"
+            className="rounded-full bg-[#b61f33] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#9f192b] disabled:cursor-not-allowed disabled:bg-[#d3969e]"
           >
             {isDeleting ? "Deleting..." : "Delete note"}
           </button>
@@ -1098,7 +1149,7 @@ function NotesSidebar({
   return (
     // A column so the note list takes the scroll and the account block stays
     // pinned to the bottom edge however long the list grows.
-    <aside className="flex h-full w-full flex-col rounded-none bg-white px-4 py-4 lg:w-65 lg:py-5">
+    <aside className="flex h-full w-full flex-col rounded-none bg-white px-4 py-4 lg:w-65 lg:py-5 2xl:w-72 min-[1920px]:w-80">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-sm font-semibold text-[#2b2218]">Notes</h2>
         <button
@@ -1106,7 +1157,7 @@ function NotesSidebar({
           onClick={onToggleSidebar}
           aria-label={isOpen ? "Hide notes sidebar" : "Show notes sidebar"}
           title={isOpen ? "Hide notes sidebar" : "Show notes sidebar"}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/8 bg-white text-[#7b6d5c] transition hover:bg-[#f8f5f0]"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/8 bg-white text-[#7b6d5c] transition hover:bg-[#f6f2f3]"
         >
           <SidebarToggleIcon side="left" isOpen={isOpen} />
         </button>
@@ -1116,7 +1167,7 @@ function NotesSidebar({
         type="button"
         onClick={onCreateNote}
         disabled={isCreatingNote}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#db6700] text-sm font-medium text-white transition hover:bg-[#bf5b00] disabled:cursor-not-allowed disabled:bg-[#d7b998]"
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#8f1b38] text-sm font-medium text-white transition hover:bg-[#7d1831] disabled:cursor-not-allowed disabled:bg-[#caa5ae]"
       >
         <span aria-hidden>✎</span>
         {isCreatingNote ? "Adding..." : "Add Note"}
@@ -1140,7 +1191,7 @@ function NotesSidebar({
                 type="button"
                 onClick={() => onSelectNote(note.id)}
                 className={`w-full rounded-lg px-3 py-3 text-left transition ${selected
-                  ? "bg-[#fdebd9]"
+                  ? "bg-[#f5e1e6]"
                   : "bg-transparent hover:border-black/6 hover:bg-white/70"
                   }`}
               >
@@ -1150,13 +1201,13 @@ function NotesSidebar({
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#6f655c]">{note.excerpt}</p>
                   </div>
                   {note.pinned ? (
-                    <span className="rounded-full bg-[#db6700] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-white">
+                    <span className="rounded-full bg-[#8f1b38] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-white">
                       Pin
                     </span>
                   ) : null}
                 </div>
                 {selectedVerseId && note.verseIds.includes(selectedVerseId) ? (
-                  <p className="mt-2 text-[11px] font-medium text-[#b06b36]">Current verse linked</p>
+                  <p className="mt-2 text-[11px] font-medium text-[#892a42]">Current verse linked</p>
                 ) : null}
                 <p className="mt-3 text-[11px] text-[#aea196]">{formatDate(note.updatedAt)}</p>
               </button>
@@ -1195,8 +1246,8 @@ function StudioUnavailable({
 }) {
   return (
     <main className="flex min-h-[calc(100dvh-var(--site-footer-h))] w-full items-center justify-center px-4 py-6">
-      <section className="w-full max-w-md rounded-[24px] border border-black/8 bg-white p-6 shadow-[0_14px_34px_rgba(97,58,12,0.12)]">
-        <p className="text-xs uppercase tracking-[0.22em] text-[#b06b36]">Scholia Notes</p>
+      <section className="w-full max-w-md rounded-[24px] border border-black/8 bg-white p-6 shadow-[0_14px_34px_rgba(71,14,28,0.12)]">
+        <p className="text-xs uppercase tracking-[0.22em] text-[#892a42]">Scholia Notes</p>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#1d1813]">
           Your notes did not open
         </h1>
@@ -1208,7 +1259,7 @@ function StudioUnavailable({
         {message ? (
           <p
             role="alert"
-            className="mt-4 rounded-xl border border-[#f0c5bd] bg-[#fff3ef] px-3 py-2.5 text-sm leading-6 text-[#a53e1f]"
+            className="mt-4 rounded-xl border border-[#f0bdc4] bg-[#ffeff1] px-3 py-2.5 text-sm leading-6 text-[#a51f31]"
           >
             {message}
           </p>
@@ -1218,7 +1269,7 @@ function StudioUnavailable({
           type="button"
           onClick={onRetry}
           disabled={isRetrying}
-          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[#db6700] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#bf5b00] disabled:cursor-not-allowed disabled:bg-[#d7b998]"
+          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[#8f1b38] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#7d1831] disabled:cursor-not-allowed disabled:bg-[#caa5ae]"
         >
           {isRetrying ? "Trying again..." : "Try again"}
         </button>
@@ -1232,7 +1283,7 @@ function StudioUnavailable({
 }
 
 /**
- * Who you are signed in as, and the two things you can do about it. Kept out of
+ * Who you are signed in as, and how to sign out. Kept out of
  * the note header because a button that sits among status pills reads as one.
  */
 function AccountBlock({ email, onSignOut }: { email: string | null; onSignOut: () => void }) {
@@ -1246,7 +1297,7 @@ function AccountBlock({ email, onSignOut }: { email: string | null; onSignOut: (
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#fdebd9] text-xs font-semibold text-[#a95f24]"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f5e1e6] text-xs font-semibold text-[#841c36]"
         >
           {initial}
         </span>
@@ -1255,17 +1306,11 @@ function AccountBlock({ email, onSignOut }: { email: string | null; onSignOut: (
         </p>
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <Link
-          href="/settings/api-keys"
-          className="-ml-1.5 rounded-lg px-1.5 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0] hover:text-[#3c332a]"
-        >
-          API keys
-        </Link>
+      <div className="mt-2 flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={onSignOut}
-          className="-mr-1.5 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0] hover:text-[#a53e1f]"
+          className="-mr-1.5 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f6f2f3] hover:text-[#a51f31]"
         >
           Sign out
           <SignOutIcon />
@@ -1297,6 +1342,9 @@ function SignOutIcon() {
 function ContextRail({
   selectedReferenceLabel,
   verseLines,
+  verseContext,
+  lexiconDetails,
+  onOpenLexiconEntry,
   contextError,
   isLoading,
   context,
@@ -1311,6 +1359,9 @@ function ContextRail({
 }: {
   selectedReferenceLabel: string | null;
   verseLines: NormalizedVerse[];
+  verseContext: NormalizedVerseContext | null;
+  lexiconDetails: LexiconDetailsState;
+  onOpenLexiconEntry: (strongsId: string) => void;
   contextError: string | null;
   isLoading: boolean;
   context: React.ReactNode;
@@ -1331,23 +1382,25 @@ function ContextRail({
   if (!selectedReferenceLabel) {
     return (
       <aside className={railClassName}>
-        <div className="mb-4 flex justify-end">
-          <button
-            type="button"
-            onClick={onToggleSidebar}
-            aria-label={isOpen ? "Hide context sidebar" : "Show context sidebar"}
-            title={isOpen ? "Hide context sidebar" : "Show context sidebar"}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/8 bg-white text-[#7b6d5c] transition hover:bg-[#f8f5f0]"
-          >
-            <SidebarToggleIcon side="right" isOpen={isOpen} />
-          </button>
-        </div>
-        <div className="flex h-full min-h-55 flex-col items-start justify-center rounded-3xl border border-dashed border-[#e2d8ca] bg-[#fffdf9] p-5 text-[#7e7468]">
-          <p className="text-sm font-medium text-[#2e2317]">Scripture</p>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[#17120e]">No verse selected</h2>
-          <p className="mt-3 text-sm leading-6">
-            Click a verse chip in the note, or use a detected reference from the editor, to load context here.
-          </p>
+        <div className={`flex h-full min-h-0 flex-col ${mode === "mobile" ? "" : "px-4 py-5"}`}>
+          <div className="mb-4 flex justify-end">
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              aria-label={isOpen ? "Hide context sidebar" : "Show context sidebar"}
+              title={isOpen ? "Hide context sidebar" : "Show context sidebar"}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/8 bg-white text-[#7b6d5c] transition hover:bg-[#f6f2f3]"
+            >
+              <SidebarToggleIcon side="right" isOpen={isOpen} />
+            </button>
+          </div>
+          <div className="flex min-h-55 flex-1 flex-col items-start justify-center rounded-3xl border border-dashed border-[#e2d8ca] bg-[#fefafb] p-5 text-[#7e7468]">
+            <p className="text-sm font-medium text-[#2e2317]">Scripture</p>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[#17120e]">No verse selected</h2>
+            <p className="mt-3 text-sm leading-6">
+              Click a verse chip in the note, or use a detected reference from the editor, to load context here.
+            </p>
+          </div>
         </div>
       </aside>
     );
@@ -1361,7 +1414,7 @@ function ContextRail({
           aria-label="Resize context sidebar"
           title="Drag to resize context sidebar"
           onPointerDown={onResizeStart}
-          className="absolute inset-y-0 left-0 z-20 w-3 cursor-col-resize bg-transparent transition hover:bg-[#db6700]/10"
+          className="absolute inset-y-0 left-0 z-20 w-3 cursor-col-resize bg-transparent transition hover:bg-[#8f1b38]/10"
         />
       ) : null}
       <div className="flex h-full min-h-0 flex-col overflow-y-auto px-4 py-5 lg:px-4 lg:py-5">
@@ -1371,29 +1424,28 @@ function ContextRail({
             onClick={onToggleSidebar}
             aria-label={isOpen ? "Hide context sidebar" : "Show context sidebar"}
             title={isOpen ? "Hide context sidebar" : "Show context sidebar"}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/8 bg-white text-[#7b6d5c] transition hover:bg-[#f8f5f0]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/8 bg-white text-[#7b6d5c] transition hover:bg-[#f6f2f3]"
           >
             <SidebarToggleIcon side="right" isOpen={isOpen} />
           </button>
         </div>
-        <div className="rounded-3xl border border-black/6 bg-[#fffdf9] p-4">
+        <div className="rounded-3xl border border-black/6 bg-[#fefafb] p-4">
           <p className="text-sm text-[#2e2317]">Scripture</p>
           <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#17120e]">{selectedReferenceLabel}</h2>
 
-          <div className="mt-4 rounded-[14px] bg-[#fae7d2] px-4 py-3 text-sm leading-6 text-[#3c2d1f]">
+          <div className="mt-4 rounded-[14px] bg-[#f1dbe0] px-4 py-4 text-[1.125rem] leading-8 text-[#3c2d1f]">
             {isLoading ? (
               <LoadingRegion label={`Loading ${selectedReferenceLabel}`}>
                 <SkeletonLines count={3} />
               </LoadingRegion>
             ) : verseLines.length > 0 ? (
-              <div className="space-y-3">
-                {verseLines.map((verseLine) => (
-                  <p key={verseLine.id}>
-                    <span className="mr-2 align-top text-[0.72rem] font-semibold text-[#c26b1f]">{verseLine.verse}</span>
-                    {verseLine.text}
-                  </p>
-                ))}
-              </div>
+              <InteractiveVerseLines
+                verses={verseLines}
+                analysis={verseContext?.analysis ?? []}
+                lexicon={verseContext?.lexicon ?? []}
+                lexiconDetails={lexiconDetails}
+                onOpenEntry={onOpenLexiconEntry}
+              />
             ) : (
               "The selected verse will appear here together with its study context."
             )}
@@ -1403,7 +1455,7 @@ function ContextRail({
             type="button"
             onClick={onInsertQuote}
             disabled={!canInsertQuote}
-            className="mt-3 flex w-full items-center justify-center rounded-full bg-[#db6700] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#bf5b00] disabled:cursor-not-allowed disabled:bg-[#d8c8b8]"
+            className="mt-3 flex w-full items-center justify-center rounded-full bg-[#8f1b38] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#7d1831] disabled:cursor-not-allowed disabled:bg-[#d8c8b8]"
           >
             Insert quote
           </button>
@@ -1421,8 +1473,8 @@ function ContextRail({
                   type="button"
                   onClick={() => onSelectTab(tab.key)}
                   className={`rounded-md border px-3 py-2 text-left transition ${selected
-                    ? "border-transparent bg-[#db6700] text-white"
-                    : "border-black/8 bg-white text-[#5e5142] hover:border-[#e8d7c6] hover:bg-[#fff8f1]"
+                    ? "border-transparent bg-[#8f1b38] text-white"
+                    : "border-black/8 bg-white text-[#5e5142] hover:border-[#e1cdd2] hover:bg-[#fcf4f6]"
                     }`}
                 >
                   <span className="block text-sm font-semibold leading-tight">{tab.label}</span>
@@ -1434,7 +1486,7 @@ function ContextRail({
             })}
           </div>
 
-          {contextError ? <p className="mt-3 text-sm text-[#a53e1f]">{contextError}</p> : null}
+          {contextError ? <p className="mt-3 text-sm text-[#a51f31]">{contextError}</p> : null}
           <div className="mt-4">{context}</div>
         </div>
       </div>

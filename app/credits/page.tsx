@@ -64,7 +64,7 @@ export default function CreditsPage() {
                     href={license.href}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="text-[#b06b36] underline underline-offset-2 transition hover:text-[#db6700]"
+                    className="text-[#892a42] underline underline-offset-2 transition hover:text-[#8f1b38]"
                   >
                     {license.label}
                   </a>
@@ -153,7 +153,7 @@ function SourceCard({ entry }: { entry: SourceEntry }) {
     <article className="rounded-2xl border border-black/8 bg-white px-4 py-3.5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <h3 className="text-sm font-semibold text-[#1d1813]">{entry.name}</h3>
-        <span className="shrink-0 rounded-full border border-[#e8d7c6] bg-[#fff8f1] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#a95f24]">
+        <span className="shrink-0 rounded-full border border-[#e1cdd2] bg-[#fcf4f6] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#841c36]">
           {license.label}
         </span>
       </div>
@@ -164,7 +164,7 @@ function SourceCard({ entry }: { entry: SourceEntry }) {
           href={entry.stewardHref}
           target="_blank"
           rel="noreferrer noopener"
-          className="font-medium text-[#b06b36] underline underline-offset-2 transition hover:text-[#db6700]"
+          className="font-medium text-[#892a42] underline underline-offset-2 transition hover:text-[#8f1b38]"
         >
           {entry.steward}
         </a>

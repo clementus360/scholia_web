@@ -23,7 +23,7 @@ export function SiteFooter() {
           className="flex w-full items-center justify-between gap-x-5 sm:w-auto sm:justify-end"
         >
           {LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="transition hover:text-[#db6700]">
+            <Link key={link.href} href={link.href} className="transition hover:text-[#8f1b38]">
               {link.label}
             </Link>
           ))}

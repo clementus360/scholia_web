@@ -31,7 +31,7 @@ function EventsTabComponent({ events }: { events: NormalizedEvent[] }) {
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">Event {index + 1}</p>
                 {date ? (
-                  <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#7b6045]">
+                  <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#764a55]">
                     {date}
                   </span>
                 ) : null}

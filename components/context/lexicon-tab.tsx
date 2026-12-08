@@ -16,6 +16,11 @@ import { LoadingRegion, Skeleton } from "@/components/skeleton";
 
 const MAX_SHOWN_OCCURRENCES = 5;
 
+/** DOM id of an entry's card, so a verse word's hover card can jump to it. */
+export function lexiconEntryElementId(strongsId: string): string {
+  return `lexicon-entry-${strongsId}`;
+}
+
 const LANGUAGE_LABELS: Record<ScriptLanguage, string> = {
   greek: "Greek",
   hebrew: "Hebrew",
@@ -29,8 +34,8 @@ const LANGUAGE_LABELS: Record<ScriptLanguage, string> = {
  */
 const CONFIDENCE_STYLES: Record<string, MeaningConfidenceStyle> = {
   high: { label: "matches usage", className: "bg-[#e6f0e2] text-[#4a6b3d]" },
-  medium: { label: "from lexicon", className: "bg-[#f6eadb] text-[#8f6d49]" },
-  low: { label: "unparsed", className: "bg-[#f3e5e0] text-[#96543c]" },
+  medium: { label: "from lexicon", className: "bg-[#f0e1e5] text-[#88505e]" },
+  low: { label: "unparsed", className: "bg-[#f3e0e3] text-[#963c48]" },
 };
 
 /**
@@ -90,8 +95,8 @@ function OccurrenceRow({ occurrence }: { occurrence: NormalizedAnalysisToken }) 
   const morphology = occurrence.morphologyShortDef || occurrence.morphCode;
 
   return (
-    <li className="rounded-[10px] bg-[#fffaf4] px-2.5 py-2 text-xs text-[#5d5044]">
-      <p className="font-semibold text-[#7b6045]">{label}</p>
+    <li className="rounded-[10px] bg-[#fdf6f8] px-2.5 py-2 text-xs text-[#5d5044]">
+      <p className="font-semibold text-[#764a55]">{label}</p>
       <p className="mt-0.5">
         {occurrence.surfaceWord}
         {occurrence.englishGloss ? ` — ${occurrence.englishGloss}` : ""}
@@ -154,7 +159,7 @@ function LexiconEntryCard({
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">
             {entry.strongsId}
             {firstOccurrenceLabel ? (
-              <span className="ml-2 tracking-normal text-[#b06b36]">{firstOccurrenceLabel}</span>
+              <span className="ml-2 tracking-normal text-[#892a42]">{firstOccurrenceLabel}</span>
             ) : null}
           </p>
           <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{entry.word || detail?.word}</h4>
@@ -165,7 +170,7 @@ function LexiconEntryCard({
               {entry.transliteration}
             </span>
           ) : null}
-          <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#b06b36]">
+          <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#892a42]">
             {LANGUAGE_LABELS[entry.language]}
           </span>
         </div>
@@ -173,7 +178,7 @@ function LexiconEntryCard({
 
       <div className="mt-3 rounded-[16px] bg-white/80 px-3 py-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#b06b36]">{meaning.label}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#892a42]">{meaning.label}</p>
           <span
             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${confidence.className}`}
             title="Whether this lexicon sense agrees with how the word is glossed in this passage"
@@ -188,7 +193,7 @@ function LexiconEntryCard({
         <ul className="mt-3 space-y-1.5 rounded-[14px] bg-white/80 px-3 py-3 text-sm leading-6 text-[#4a3d30]">
           {meaning.senses.map((sense) => (
             <li key={`${entry.strongsId}-${sense}`} className="flex gap-2">
-              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#db6700]" />
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#8f1b38]" />
               <span>{sense}</span>
             </li>
           ))}
@@ -210,7 +215,7 @@ function LexiconEntryCard({
           <LoadingRegion label={`Loading corpus occurrences of ${entry.word || entry.strongsId}`}>
             <div className="mt-2 space-y-2">
               {Array.from({ length: 3 }, (_, index) => (
-                <div key={index} className="rounded-[10px] bg-[#fffaf4] px-2.5 py-2">
+                <div key={index} className="rounded-[10px] bg-[#fdf6f8] px-2.5 py-2">
                   <Skeleton className="h-2.5 w-20" />
                   <Skeleton className="mt-1.5 h-2.5 w-4/5" />
                 </div>
@@ -218,7 +223,7 @@ function LexiconEntryCard({
             </div>
           </LoadingRegion>
         ) : detailState?.error ? (
-          <p className="mt-2 text-xs text-[#a53e1f]">{detailState.error}</p>
+          <p className="mt-2 text-xs text-[#a51f31]">{detailState.error}</p>
         ) : occurrences.length > 0 ? (
           <>
             <ul className="mt-2 space-y-2">
@@ -296,15 +301,19 @@ function LexiconTabComponent({
 
   return (
     <div className="space-y-3">
+      <p className="rounded-[14px] bg-[#fcf4f6] px-3 py-2 text-xs leading-5 text-[#7b6d5c]">
+        Tip: hover or tap an underlined word in the verse above to see its meaning without scrolling.
+      </p>
       {entries.map((entry) => (
-        <LexiconEntryCard
-          key={entry.strongsId}
-          entry={entry}
-          passageTokens={tokensByStrongsId.get(entry.strongsId) ?? []}
-          detailState={lexiconDetails[entry.strongsId]}
-          verseOrder={verseOrder}
-          showFirstOccurrence={verses.length > 1}
-        />
+        <div key={entry.strongsId} id={lexiconEntryElementId(entry.strongsId)} className="scroll-mt-4">
+          <LexiconEntryCard
+            entry={entry}
+            passageTokens={tokensByStrongsId.get(entry.strongsId) ?? []}
+            detailState={lexiconDetails[entry.strongsId]}
+            verseOrder={verseOrder}
+            showFirstOccurrence={verses.length > 1}
+          />
+        </div>
       ))}
     </div>
   );

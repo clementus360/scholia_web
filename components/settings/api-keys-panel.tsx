@@ -125,15 +125,15 @@ export function ApiKeysPanel() {
   };
 
   return (
-    <main className="min-h-[calc(100dvh-var(--site-footer-h))] w-full bg-[#fcfaf7] px-5 py-6 lg:px-8 lg:py-8">
+    <main className="min-h-[calc(100dvh-var(--site-footer-h))] w-full bg-[#fcf7f8] px-5 py-6 lg:px-8 lg:py-8">
       <div className="mx-auto w-full max-w-3xl">
         <header>
-          <p className="text-xs uppercase tracking-[0.24em] text-[#b06b36]">Settings</p>
+          <p className="text-xs uppercase tracking-[0.24em] text-[#892a42]">Settings</p>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold tracking-tight text-[#1d1813]">API keys</h1>
             <Link
               href="/"
-              className="rounded-full border border-black/8 bg-white px-3 py-1.5 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f8f5f0]"
+              className="rounded-full border border-black/8 bg-white px-3 py-1.5 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f6f2f3]"
             >
               Back to notes
             </Link>
@@ -145,14 +145,14 @@ export function ApiKeysPanel() {
         </header>
 
         {createdKey?.token ? (
-          <section className="mt-6 rounded-[24px] border border-[#e0a86a] bg-[#fff8f1] p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#a8541a]">
+          <section className="mt-6 rounded-[24px] border border-[#c58595] bg-[#fcf4f6] p-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7f1832]">
               Copy this now
             </p>
             <h2 className="mt-2 text-lg font-semibold text-[#1d1813]">
               {createdKey.label} is ready
             </h2>
-            <p className="mt-2 text-sm leading-6 text-[#7b4b17]">
+            <p className="mt-2 text-sm leading-6 text-[#601226]">
               This is the only time the key is shown. It cannot be retrieved later - if you lose it,
               revoke this key and create a new one.
             </p>
@@ -164,14 +164,14 @@ export function ApiKeysPanel() {
               <button
                 type="button"
                 onClick={() => void handleCopyToken()}
-                className="rounded-xl bg-[#db6700] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#bf5b00]"
+                className="rounded-xl bg-[#8f1b38] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#7d1831]"
               >
                 {copyState === "copied" ? "Copied" : "Copy"}
               </button>
             </div>
 
             {copyState === "failed" ? (
-              <p className="mt-2 text-sm text-[#a53e1f]">
+              <p className="mt-2 text-sm text-[#a51f31]">
                 Could not reach the clipboard. Select the key above and copy it manually.
               </p>
             ) : null}
@@ -179,7 +179,7 @@ export function ApiKeysPanel() {
             <button
               type="button"
               onClick={() => setCreatedKey(null)}
-              className="mt-4 text-sm font-semibold text-[#b06b36] transition hover:text-[#db6700]"
+              className="mt-4 text-sm font-semibold text-[#892a42] transition hover:text-[#8f1b38]"
             >
               I have saved it - hide this
             </button>
@@ -203,7 +203,7 @@ export function ApiKeysPanel() {
                 onChange={(event) => setLabel(event.target.value)}
                 placeholder="Sermon prep script"
                 disabled={isCreating}
-                className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm text-[#1d1813] outline-none placeholder:text-[#9d9285] focus:border-[#db6700] disabled:bg-[#f8f5f0]"
+                className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm text-[#1d1813] outline-none placeholder:text-[#9d9285] focus:border-[#8f1b38] disabled:bg-[#f6f2f3]"
               />
             </div>
 
@@ -224,8 +224,8 @@ export function ApiKeysPanel() {
                       disabled={isCreating}
                       className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
                         selected
-                          ? "bg-[#db6700] text-white"
-                          : "bg-[#f3e5d5] text-[#7b4b17] hover:bg-[#ecd3b4]"
+                          ? "bg-[#8f1b38] text-white"
+                          : "bg-[#ecdce0] text-[#601226] hover:bg-[#dfc1c8]"
                       }`}
                     >
                       {scope}
@@ -238,32 +238,32 @@ export function ApiKeysPanel() {
             <button
               type="submit"
               disabled={isCreating}
-              className="inline-flex items-center justify-center rounded-xl bg-[#db6700] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#bf5b00] disabled:cursor-not-allowed disabled:bg-[#d7b998]"
+              className="inline-flex items-center justify-center rounded-xl bg-[#8f1b38] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#7d1831] disabled:cursor-not-allowed disabled:bg-[#caa5ae]"
             >
               {isCreating ? "Creating..." : "Create key"}
             </button>
           </form>
 
-          {createError ? <p className="mt-3 text-sm text-[#a53e1f]">{createError}</p> : null}
+          {createError ? <p className="mt-3 text-sm text-[#a51f31]">{createError}</p> : null}
         </section>
 
         <section className="mt-6 rounded-[24px] border border-black/8 bg-white p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold tracking-tight text-[#1d1813]">Your keys</h2>
-            <span className="rounded-full bg-[#f8f5f0] px-2 py-1 text-[11px] font-medium text-[#92877c]">
+            <span className="rounded-full bg-[#f6f2f3] px-2 py-1 text-[11px] font-medium text-[#92877c]">
               {keys.length}
             </span>
           </div>
 
-          {listError ? <p className="mt-3 text-sm text-[#a53e1f]">{listError}</p> : null}
-          {revokeError ? <p className="mt-3 text-sm text-[#a53e1f]">{revokeError}</p> : null}
+          {listError ? <p className="mt-3 text-sm text-[#a51f31]">{listError}</p> : null}
+          {revokeError ? <p className="mt-3 text-sm text-[#a51f31]">{revokeError}</p> : null}
 
           {isLoading ? (
             <LoadingRegion label="Loading your API keys" className="mt-4 space-y-3">
               {Array.from({ length: 2 }, (_, index) => (
                 <div
                   key={index}
-                  className="flex items-start justify-between gap-3 rounded-2xl border border-black/6 bg-[#fffdf9] px-4 py-3"
+                  className="flex items-start justify-between gap-3 rounded-2xl border border-black/6 bg-[#fefafb] px-4 py-3"
                 >
                   <div className="min-w-0 flex-1">
                     <Skeleton className="h-3.5 w-40" />
@@ -283,7 +283,7 @@ export function ApiKeysPanel() {
               {keys.map((apiKey) => (
                 <li
                   key={apiKey.id}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-black/6 bg-[#fffdf9] px-4 py-3"
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-black/6 bg-[#fefafb] px-4 py-3"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[#241d17]">{apiKey.label}</p>
@@ -311,7 +311,7 @@ export function ApiKeysPanel() {
                           setRevokeError(null);
                           setKeyPendingRevocation(apiKey);
                         }}
-                        className="rounded-full border border-[#f0c5bd] bg-[#fff3ef] px-3 py-1.5 text-xs font-medium text-[#a53e1f] transition hover:bg-[#ffe8e2]"
+                        className="rounded-full border border-[#f0bdc4] bg-[#ffeff1] px-3 py-1.5 text-xs font-medium text-[#a51f31] transition hover:bg-[#ffe2e6]"
                       >
                         Revoke
                       </button>
@@ -349,8 +349,8 @@ function RevokeKeyModal({
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-4 py-6 backdrop-blur-[2px]">
-      <div className="w-full max-w-md rounded-[28px] border border-black/8 bg-[#fffdf9] p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#b06b36]">
+      <div className="w-full max-w-md rounded-[28px] border border-black/8 bg-[#fefafb] p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#892a42]">
           Are you sure?
         </p>
         <h3 className="mt-3 text-2xl font-semibold tracking-tight text-[#1d1813]">
@@ -366,7 +366,7 @@ function RevokeKeyModal({
             type="button"
             onClick={onCancel}
             disabled={isRevoking}
-            className="rounded-full border border-black/8 bg-white px-4 py-2 text-sm font-medium text-[#5e5449] transition hover:bg-[#f8f5f0] disabled:cursor-not-allowed"
+            className="rounded-full border border-black/8 bg-white px-4 py-2 text-sm font-medium text-[#5e5449] transition hover:bg-[#f6f2f3] disabled:cursor-not-allowed"
           >
             Cancel
           </button>
@@ -374,7 +374,7 @@ function RevokeKeyModal({
             type="button"
             onClick={onConfirm}
             disabled={isRevoking}
-            className="rounded-full bg-[#b63b1f] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#9f3219] disabled:cursor-not-allowed disabled:bg-[#d3a496]"
+            className="rounded-full bg-[#b61f33] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#9f192b] disabled:cursor-not-allowed disabled:bg-[#d3969e]"
           >
             {isRevoking ? "Revoking..." : "Revoke key"}
           </button>

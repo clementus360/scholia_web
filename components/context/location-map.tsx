@@ -33,9 +33,9 @@ const MAX_FITTED_ZOOM = 9;
  */
 function createMarkerIcon(label: string, isActive: boolean): L.DivIcon {
   const size = isActive ? 30 : 22;
-  const background = isActive ? "#db6700" : "#fffaf4";
-  const border = isActive ? "#a34e00" : "#c99b6a";
-  const dot = isActive ? "#ffffff" : "#db6700";
+  const background = isActive ? "#8f1b38" : "#fdf6f8";
+  const border = isActive ? "#6b142a" : "#b47f8c";
+  const dot = isActive ? "#ffffff" : "#8f1b38";
 
   return L.divIcon({
     className: "scholia-map-marker",
@@ -51,7 +51,7 @@ function createMarkerIcon(label: string, isActive: boolean): L.DivIcon {
           border-radius:9999px;
           background:${background};
           border:2px solid ${border};
-          box-shadow:0 2px 6px rgba(60,40,20,0.35);
+          box-shadow:0 2px 6px rgba(47,16,23,0.35);
         "
       >
         <span style="width:${isActive ? 8 : 6}px;height:${isActive ? 8 : 6}px;border-radius:9999px;background:${dot};"></span>
@@ -159,7 +159,7 @@ export default function LocationMap({
       zoom={SINGLE_POINT_ZOOM}
       scrollWheelZoom={false}
       className={className ?? "h-56 w-full"}
-      style={{ background: "#f3ece3" }}
+      style={{ background: "#efe7e9" }}
     >
       <TileLayer
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"

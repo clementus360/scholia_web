@@ -46,7 +46,7 @@ export function EmptyContextCard({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[18px] border border-dashed border-[#e2d8ca] bg-[#fffdf9] p-4 text-sm text-[#6f6458]">
+    <div className="rounded-[18px] border border-dashed border-[#e2d8ca] bg-[#fefafb] p-4 text-sm text-[#6f6458]">
       <p className="font-semibold text-[#241d17]">{title}</p>
       <p className="mt-2 leading-6">{description}</p>
       {action ? <div className="mt-3">{action}</div> : null}
@@ -62,13 +62,13 @@ export function ContextCard({
   className?: string;
 }) {
   return (
-    <section className={`rounded-[18px] border border-black/6 bg-[#fff8f2] ${className}`}>{children}</section>
+    <section className={`rounded-[18px] border border-black/6 bg-[#fcf5f7] ${className}`}>{children}</section>
   );
 }
 
 export function Pill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#7b6045]">{children}</span>
+    <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#764a55]">{children}</span>
   );
 }
 
@@ -113,7 +113,7 @@ export function ReferenceChips({ references, idPrefix }: { references: string[];
         {references.map((reference) => (
           <span
             key={`${idPrefix}-${reference}`}
-            className="rounded-full bg-[#fff6ec] px-2.5 py-1 text-[11px] font-medium text-[#7b6045]"
+            className="rounded-full bg-[#fbf0f3] px-2.5 py-1 text-[11px] font-medium text-[#764a55]"
           >
             {reference}
           </span>

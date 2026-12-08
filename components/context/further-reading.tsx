@@ -108,7 +108,7 @@ function EntityRow({
         className="flex w-full items-baseline gap-2 text-left"
       >
         {!isOnly ? (
-          <span aria-hidden="true" className="text-[10px] text-[#c2a88a]">
+          <span aria-hidden="true" className="text-[10px] text-[#b7959e]">
             {isOpen ? "▼" : "▶"}
           </span>
         ) : null}
@@ -166,7 +166,7 @@ function PrimaryArticle({ article }: { article: NormalizedEntityArticle }) {
           <button
             type="button"
             onClick={() => setIsExpanded((current) => !current)}
-            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b06b36] transition hover:text-[#db6700]"
+            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#892a42] transition hover:text-[#8f1b38]"
           >
             {isExpanded ? "Show less" : "Read more"}
           </button>
@@ -176,7 +176,7 @@ function PrimaryArticle({ article }: { article: NormalizedEntityArticle }) {
           href={article.url}
           target="_blank"
           rel="noreferrer"
-          className="text-[11px] font-medium text-[#b06b36] underline decoration-[#e2d8ca] underline-offset-2 transition hover:text-[#db6700]"
+          className="text-[11px] font-medium text-[#892a42] underline decoration-[#e2d8ca] underline-offset-2 transition hover:text-[#8f1b38]"
         >
           Wikipedia
         </a>
@@ -209,7 +209,7 @@ function NearbyChips({ articles }: { articles: NormalizedEntityArticle[] }) {
               target="_blank"
               rel="noreferrer"
               title={article.note}
-              className="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#7b6045] transition hover:bg-[#fff2e4]"
+              className="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#764a55] transition hover:bg-[#f9eaee]"
             >
               {article.title}
             </a>
@@ -293,7 +293,7 @@ function NeighbourChip({ neighbour }: { neighbour: NormalizedEntityNeighbour }) 
         href={`https://en.wikipedia.org/wiki/${encodeURIComponent(neighbour.label.replaceAll(" ", "_"))}`}
         target="_blank"
         rel="noreferrer"
-        className="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#7b6045] underline decoration-[#e2d8ca] underline-offset-2"
+        className="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#764a55] underline decoration-[#e2d8ca] underline-offset-2"
       >
         {neighbour.label}
       </a>
@@ -308,7 +308,7 @@ function NeighbourChip({ neighbour }: { neighbour: NormalizedEntityNeighbour }) 
         aria-expanded={state === "open"}
         title={neighbour.relation}
         className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-          state === "open" ? "bg-[#fce5cc] text-[#8a4d14]" : "bg-white text-[#7b6045] hover:bg-[#fff2e4]"
+          state === "open" ? "bg-[#f1d7dd] text-[#681429]" : "bg-white text-[#764a55] hover:bg-[#f9eaee]"
         }`}
       >
         {neighbour.label}
@@ -324,7 +324,7 @@ function NeighbourChip({ neighbour }: { neighbour: NormalizedEntityNeighbour }) 
             href={summary.url}
             target="_blank"
             rel="noreferrer"
-            className="mt-1 inline-block text-[11px] font-medium text-[#b06b36] underline decoration-[#e2d8ca] underline-offset-2"
+            className="mt-1 inline-block text-[11px] font-medium text-[#892a42] underline decoration-[#e2d8ca] underline-offset-2"
           >
             Wikipedia
           </a>

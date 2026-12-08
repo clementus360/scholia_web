@@ -181,7 +181,7 @@ export function SignInForm() {
           type="button"
           onClick={() => void handleResendConfirmation()}
           disabled={isBusy || !email.trim()}
-          className="mt-3 text-sm font-semibold text-[#b06b36] transition hover:text-[#db6700] disabled:cursor-not-allowed disabled:text-[#a49a8e]"
+          className="mt-3 text-sm font-semibold text-[#892a42] transition hover:text-[#8f1b38] disabled:cursor-not-allowed disabled:text-[#a49a8e]"
         >
           {pending === "resend" ? "Sending..." : "Resend confirmation email"}
         </button>

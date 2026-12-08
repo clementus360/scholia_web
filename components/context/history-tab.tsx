@@ -107,7 +107,7 @@ function HistoryTabComponent({
         id={`history-panel-${view}`}
         aria-labelledby={`history-view-${view}`}
         tabIndex={0}
-        className="space-y-3 rounded-[18px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#db6700]"
+        className="space-y-3 rounded-[18px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f1b38]"
       >
         {view === "corpus" ? (
           hasCorpus ? (
@@ -188,7 +188,7 @@ function HistoryViewSwitcher({
     <div
       role="tablist"
       aria-label="Historical context"
-      className="flex items-center gap-1 rounded-full border border-black/6 bg-[#f6efe6] p-1"
+      className="flex items-center gap-1 rounded-full border border-black/6 bg-[#f2eaec] p-1"
     >
       {HISTORY_VIEWS.map((item) => {
         const selected = item.key === view;
@@ -215,7 +215,7 @@ function HistoryViewSwitcher({
             {item.key === "reading" && readingCount > 0 ? (
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
-                  selected ? "bg-[#fce5cc] text-[#8a4d14]" : "bg-black/5 text-[#8a7f74]"
+                  selected ? "bg-[#f1d7dd] text-[#681429]" : "bg-black/5 text-[#8a7f74]"
                 }`}
               >
                 {readingCount}
@@ -234,7 +234,7 @@ function CrossViewButton({ onClick, children }: { onClick: () => void; children:
     <button
       type="button"
       onClick={onClick}
-      className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b06b36] transition hover:text-[#db6700]"
+      className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#892a42] transition hover:text-[#8f1b38]"
     >
       {children}
     </button>
@@ -352,7 +352,7 @@ function SettingCard({ setting }: { setting: NormalizedSetting }) {
       <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{headline}</h4>
 
       {yearNum !== null ? (
-        <p className="mt-1 text-xs font-medium text-[#b06b36]">
+        <p className="mt-1 text-xs font-medium text-[#892a42]">
           {formatHistoricalYear(yearNum)}
           {era ? (
             <span className="font-normal text-[#8a7f74]">
@@ -416,7 +416,7 @@ function EventChainCard({ event }: { event: NormalizedEvent }) {
 
       {event.follows ? (
         <p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-[#6f6458]">
-          <span aria-hidden="true" className="text-[#c2a88a]">
+          <span aria-hidden="true" className="text-[#b7959e]">
             ↑
           </span>
           <span>
@@ -513,7 +513,7 @@ function SourcedCard({ article }: { article: NormalizedExternalArticle }) {
           <button
             type="button"
             onClick={() => setIsExpanded((current) => !current)}
-            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b06b36] transition hover:text-[#db6700]"
+            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#892a42] transition hover:text-[#8f1b38]"
           >
             {isExpanded ? "Show less" : "Read more"}
           </button>
@@ -523,7 +523,7 @@ function SourcedCard({ article }: { article: NormalizedExternalArticle }) {
           href={article.url}
           target="_blank"
           rel="noreferrer"
-          className="text-[11px] font-medium text-[#b06b36] underline decoration-[#e2d8ca] underline-offset-2 transition hover:text-[#db6700]"
+          className="text-[11px] font-medium text-[#892a42] underline decoration-[#e2d8ca] underline-offset-2 transition hover:text-[#8f1b38]"
         >
           Wikipedia
         </a>
@@ -566,7 +566,7 @@ function BackgroundCard({ background }: { background: NormalizedEraBackground })
         <button
           type="button"
           onClick={() => setIsExpanded((current) => !current)}
-          className="mt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b06b36] transition hover:text-[#db6700]"
+          className="mt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#892a42] transition hover:text-[#8f1b38]"
         >
           {isExpanded ? "Show less" : "Read more"}
         </button>
@@ -598,11 +598,11 @@ function RulersCard({ world }: { world: NormalizedWorld }) {
             <ul className="mt-1 space-y-1.5">
               {rulers.map((ruler) => (
                 <li key={ruler.id} className="text-xs leading-5">
-                  <span className={ruler.current ? "font-semibold text-[#8a4d14]" : "font-medium text-[#3e352c]"}>
+                  <span className={ruler.current ? "font-semibold text-[#681429]" : "font-medium text-[#3e352c]"}>
                     {ruler.name}
                   </span>
                   {ruler.current ? (
-                    <span className="ml-1.5 rounded-full bg-[#fce5cc] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8a4d14]">
+                    <span className="ml-1.5 rounded-full bg-[#f1d7dd] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#681429]">
                       now
                     </span>
                   ) : null}
@@ -632,7 +632,7 @@ function WorldEventsCard({ world }: { world: NormalizedWorld }) {
         {world.events.map((event) => (
           <li key={event.id} className="text-xs leading-5">
             <p>
-              <span className={event.nearby ? "font-semibold text-[#8a4d14]" : "font-medium text-[#3e352c]"}>
+              <span className={event.nearby ? "font-semibold text-[#681429]" : "font-medium text-[#3e352c]"}>
                 {event.title}
               </span>
               {event.year !== null ? (
@@ -771,7 +771,7 @@ function ArticleCard({ article }: { article: NormalizedArticle }) {
         <button
           type="button"
           onClick={() => setIsExpanded((current) => !current)}
-          className="mt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b06b36] transition hover:text-[#db6700]"
+          className="mt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#892a42] transition hover:text-[#8f1b38]"
         >
           {isExpanded ? "Show less" : "Read more"}
         </button>

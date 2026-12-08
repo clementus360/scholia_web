@@ -13,7 +13,7 @@ export function AuthSplash({ label }: { label: string }) {
       >
         <span
           aria-hidden="true"
-          className="h-2 w-2 rounded-full bg-[#db6700] motion-safe:animate-pulse"
+          className="h-2 w-2 rounded-full bg-[#8f1b38] motion-safe:animate-pulse"
         />
         {label}
       </div>
@@ -37,9 +37,9 @@ export function AuthShell({
 }) {
   return (
     <main className="flex min-h-[calc(100dvh-var(--site-footer-h))] w-full p-0">
-      <div className="flex w-full flex-1 items-center justify-center bg-[#fcfaf7] px-4 py-6">
-        <section className="w-full max-w-md rounded-[24px] border border-black/8 bg-white p-6 shadow-[0_14px_34px_rgba(97,58,12,0.12)]">
-          <p className="text-xs uppercase tracking-[0.22em] text-[#b06b36]">{eyebrow}</p>
+      <div className="flex w-full flex-1 items-center justify-center bg-[#fcf7f8] px-4 py-6">
+        <section className="w-full max-w-md rounded-[24px] border border-black/8 bg-white p-6 shadow-[0_14px_34px_rgba(71,14,28,0.12)]">
+          <p className="text-xs uppercase tracking-[0.22em] text-[#892a42]">{eyebrow}</p>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#1d1813]">{title}</h1>
           {description ? (
             <p className="mt-2 text-sm leading-6 text-[#6f6458]">{description}</p>
@@ -92,7 +92,7 @@ export function AuthField({
         placeholder={placeholder}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm text-[#1d1813] outline-none placeholder:text-[#9d9285] focus:border-[#db6700] disabled:bg-[#f8f5f0]"
+        className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm text-[#1d1813] outline-none placeholder:text-[#9d9285] focus:border-[#8f1b38] disabled:bg-[#f6f2f3]"
       />
     </div>
   );
@@ -109,7 +109,7 @@ export function AuthSubmitButton({
     <button
       type="submit"
       disabled={disabled}
-      className="inline-flex w-full items-center justify-center rounded-xl bg-[#db6700] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#bf5b00] disabled:cursor-not-allowed disabled:bg-[#d7b998]"
+      className="inline-flex w-full items-center justify-center rounded-xl bg-[#8f1b38] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#7d1831] disabled:cursor-not-allowed disabled:bg-[#caa5ae]"
     >
       {children}
     </button>
@@ -122,7 +122,7 @@ export function AuthError({ message }: { message: string | null }) {
   }
 
   return (
-    <p role="alert" className="mt-3 text-sm text-[#a53e1f]">
+    <p role="alert" className="mt-3 text-sm text-[#a51f31]">
       {message}
     </p>
   );
@@ -134,7 +134,7 @@ export function AuthNotice({ message }: { message: string | null }) {
   }
 
   return (
-    <p className="mt-3 rounded-xl border border-[#e8d7c6] bg-[#fff8f1] px-3 py-2.5 text-sm leading-6 text-[#7b4b17]">
+    <p className="mt-3 rounded-xl border border-[#e1cdd2] bg-[#fcf4f6] px-3 py-2.5 text-sm leading-6 text-[#601226]">
       {message}
     </p>
   );
@@ -142,7 +142,7 @@ export function AuthNotice({ message }: { message: string | null }) {
 
 export function AuthLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="font-semibold text-[#b06b36] transition hover:text-[#db6700]">
+    <Link href={href} className="font-semibold text-[#892a42] transition hover:text-[#8f1b38]">
       {children}
     </Link>
   );
@@ -173,7 +173,7 @@ export function GoogleButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#3c332a] transition hover:bg-[#f8f5f0] disabled:cursor-not-allowed disabled:text-[#a49a8e]"
+      className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#3c332a] transition hover:bg-[#f6f2f3] disabled:cursor-not-allowed disabled:text-[#a49a8e]"
     >
       <GoogleIcon />
       {label}

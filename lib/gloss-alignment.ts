@@ -231,3 +231,77 @@ export function alignTokensToTranslation(
 
   return aligned;
 }
+
+/** A run of verse text, either a word linked to an analysis token or plain text. */
+export type VerseSegment = {
+  text: string;
+  token: NormalizedAnalysisToken | null;
+};
+
+/**
+ * Splits a verse's translation into its words, each linked to the analysis
+ * token whose gloss lands on it, so the printed English can be hovered for the
+ * original word behind it. Uses the same matching and claiming as the reading
+ * order above, so a word is linked exactly where the lexicon list places it.
+ *
+ * Whitespace and punctuation are kept as written; joining every segment's text
+ * gives back the verse unchanged.
+ */
+export function segmentVerseByTokens(text: string, tokens: NormalizedAnalysisToken[]): VerseSegment[] {
+  const words = tokenizeTranslation(text);
+  const claimed = new Set<number>();
+  const tokenByWordIndex = new Map<number, NormalizedAnalysisToken>();
+
+  for (const token of tokens) {
+    if (!token.englishGloss || !token.strongsId) {
+      continue;
+    }
+
+    const located = locateGloss(token.englishGloss, words, claimed);
+
+    if (located !== null) {
+      tokenByWordIndex.set(located, token);
+    }
+  }
+
+  const segments: VerseSegment[] = [];
+  let wordIndex = 0;
+
+  // Same split as `tokenizeTranslation`, keeping the separators, so word
+  // indices line up with the ones the gloss matching claimed.
+  for (const part of text.split(/(\s+)/)) {
+    if (!part) {
+      continue;
+    }
+
+    if (/^\s+$/.test(part) || !normalizeWord(part)) {
+      segments.push({ text: part, token: null });
+      continue;
+    }
+
+    const token = tokenByWordIndex.get(wordIndex) ?? null;
+    wordIndex += 1;
+
+    if (!token) {
+      segments.push({ text: part, token: null });
+      continue;
+    }
+
+    // Keep surrounding punctuation outside the hover target: `"God,"` links
+    // only `God`.
+    const match = /^([^A-Za-z]*)(.*?[A-Za-z])([^A-Za-z]*)$/.exec(part);
+
+    if (!match) {
+      segments.push({ text: part, token });
+      continue;
+    }
+
+    const [, leading, core, trailing] = match;
+
+    if (leading) segments.push({ text: leading, token: null });
+    segments.push({ text: core, token });
+    if (trailing) segments.push({ text: trailing, token: null });
+  }
+
+  return segments;
+}

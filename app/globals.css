@@ -23,9 +23,9 @@
 
 html {
   background:
-    radial-gradient(circle at top left, rgba(232, 121, 34, 0.12), transparent 30%),
+    radial-gradient(circle at top left, rgba(174, 33, 68, 0.12), transparent 30%),
     radial-gradient(circle at top right, rgba(84, 112, 152, 0.08), transparent 28%),
-    linear-gradient(180deg, #f8f3eb 0%, #f4eee6 100%);
+    linear-gradient(180deg, #f5eef0 0%, #f1eaeb 100%);
 }
 
 body {
@@ -39,7 +39,7 @@ body {
 }
 
 ::selection {
-  background: rgba(232, 121, 34, 0.2);
+  background: rgba(174, 33, 68, 0.2);
 }
 
 a {
@@ -47,291 +47,270 @@ a {
   text-decoration: none;
 }
 
-/* Contenteditable editor */
-[contenteditable] {
-  word-break: break-word;
-  white-space: normal;
+/* Block note editor ------------------------------------------------------ */
+
+/* Type grows with the viewport, from 16px on a laptop to about 19px on a 4K
+   or ultrawide screen, and the column is measured in em so its line length
+   (about 75 characters) holds at every size. */
+.note-column {
+  font-size: clamp(1rem, 0.88rem + 0.22vw, 1.2rem);
+  max-width: calc(48em + 7rem);
 }
 
-[contenteditable]:focus {
-  outline: none;
+@media (min-width: 1536px) {
+  .note-column {
+    max-width: calc(50em + 10rem);
+  }
 }
 
-.verse-reference {
-  cursor: pointer;
-  background-color: #fce5cc;
-  color: #8a4d14;
-  padding: 2px 6px;
-  border-radius: 8px;
-  font-weight: 500;
-  transition:
-    transform 100ms ease,
-    box-shadow 100ms ease,
-    background-color 100ms ease;
-  display: inline-block;
-  user-select: none;
+/* Per-note "Full width": the text runs edge to edge of the editor card. */
+.note-column.is-full-width {
+  max-width: none;
 }
 
-.verse-reference:hover {
-  background-color: #ffd699;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(219, 103, 0, 0.15);
-}
-
-.verse-quote {
-  display: block;
-  background-color: #fff3e4;
-  border-left: 4px solid #db6700;
-  border-radius: 12px;
-  padding: 1rem 1.25rem;
-  margin: 1rem 0;
-  font-style: italic;
-  color: #3b2a1d;
-  position: relative;
-  line-height: 1.6;
-}
-
-.verse-quote::before {
-  content: "❝";
-  font-style: normal;
-  font-weight: 300;
-  font-size: 2rem;
-  color: rgba(219, 103, 0, 0.25);
-  position: absolute;
-  left: -0.5rem;
-  top: -0.75rem;
-  line-height: 1;
-}
-
-.scholia-editor {
+.scholia-blocks {
   min-height: 100%;
+  padding-bottom: 30vh; /* room to click below the last block */
   color: #241d17;
-}
-
-.scholia-editor .ProseMirror {
-  min-height: 100%;
-  width: 100%;
-  cursor: text;
+  font-size: 1em;
+  line-height: 1.75;
   outline: none;
+  word-break: break-word;
 }
 
-.scholia-editor:focus {
-  outline: none;
+.scholia-blocks > * + * {
+  margin-top: 0.35rem;
 }
 
-.scholia-editor p {
-  margin: 0.75rem 0;
-}
-
-.scholia-editor .verse-reference {
-  cursor: pointer;
-  transition:
-    transform 140ms ease,
-    box-shadow 140ms ease,
-    background-color 140ms ease;
-}
-
-.scholia-editor .verse-reference:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(219, 103, 0, 0.12);
-  background: #ffe7bf;
-}
-
-.scholia-editor blockquote.verse-quote {
-  position: relative;
-  margin: 1rem 0;
-  border: 1px solid rgba(219, 103, 0, 0.22);
-  border-radius: 12px;
-  background: #fff5e8;
-  padding: 2.15rem 1.3rem 1.25rem;
-  color: #3b2a1d;
-  text-align: center;
-  font-weight: 600;
-}
-
-.scholia-editor blockquote.verse-quote::before {
-  content: "\201C";
-  position: absolute;
-  left: 0.85rem;
-  top: 0.08rem;
-  transform: none;
-  font-size: 3.5rem;
-  line-height: 1;
-  color: rgba(219, 103, 0, 0.42);
-}
-
-.scholia-editor blockquote.verse-quote p {
-  margin: 0.25rem 0;
-}
-
-.scholia-editor blockquote.verse-quote .verse-quote-reference {
-  display: inline;
-  text-align: center;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #99541f;
-}
-
-.scholia-editor blockquote.verse-quote .verse-quote-text {
-  display: inline;
-  font-size: 1.1rem;
-  line-height: 1.9;
-}
-
-.scholia-editor blockquote.verse-quote .verse-quote-number,
-.scholia-editor blockquote.verse-quote sup {
-  display: inline-block;
-  font-size: 0.62rem;
-  line-height: 1;
-  font-weight: 700;
-  color: #db6700 !important;
-  vertical-align: super;
-  margin-right: 0.28rem;
-}
-
-.scholia-editor blockquote sup {
-  color: #db6700 !important;
-}
-
-/* Quill editor wrapper */
-.quill-wrapper {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  border: 0 !important;
-}
-
-.quill-wrapper .ql-container {
-  flex: 1;
-  min-height: 0;
-  border: 0 !important;
-  font-family: inherit;
-  font-size: inherit;
-  height: auto;
-}
-
-.quill-wrapper .ql-editor {
-  padding: 1.25rem;
-  min-height: 0;
-  height: 100%;
-  max-height: none;
-  overflow-y: auto;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.quill-wrapper .ql-editor::-webkit-scrollbar {
-  width: 10px;
-}
-
-.quill-wrapper .ql-editor::-webkit-scrollbar-track {
-  background: #f5ede3;
-  border-radius: 999px;
-}
-
-.quill-wrapper .ql-editor::-webkit-scrollbar-thumb {
-  background: #d8c2ab;
-  border-radius: 999px;
-}
-
-.quill-wrapper .ql-editor .verse-reference {
-  display: inline-block;
-  cursor: pointer;
-  border: 1px solid #f0c08f;
-  border-radius: 999px;
-  background: #ffefd9;
-  color: #7a4817;
-  padding: 0.05rem 0.5rem;
-  font-weight: 600;
-  transition: background-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
-}
-
-.quill-wrapper .ql-editor .verse-reference:hover {
-  background: #ffe2b9;
-  box-shadow: 0 6px 14px rgba(219, 103, 0, 0.15);
-  transform: translateY(-1px);
-}
-
-.quill-wrapper .ql-editor blockquote.verse-quote {
-  position: relative;
-  margin: 1rem 0;
-  border: 1px solid rgba(219, 103, 0, 0.22);
-  border-left: 0;
-  border-radius: 12px;
-  background: #fff5e8;
-  padding: 2.1rem 1.2rem 1.2rem;
-  color: #3b2a1d;
-  text-align: center;
-  font-weight: 600;
-}
-
-.quill-wrapper .ql-editor blockquote.verse-quote::before {
-  position: absolute;
-  left: 0.85rem;
-  top: 0.08rem;
-  transform: none;
-  font-size: 3.25rem;
-  line-height: 1;
-  color: rgba(219, 103, 0, 0.42);
-}
-
-.quill-wrapper .ql-editor blockquote {
-  position: relative;
-  margin: 1rem 0;
-  border-radius: 12px;
-  background: #fff5e8;
-  padding: 2.1rem 1.2rem 1.2rem;
-  color: #3b2a1d;
-  text-align: center;
-  font-size: 1.06rem;
-  line-height: 1.85;
-  font-weight: 600;
-}
-
-.quill-wrapper .ql-editor blockquote::before {
-  content: "\201C";
-  display: flex;
-  flex-direction: column;
-  position: absolute;
-  left: 0.85rem;
-  top: 0.08rem;
-  transform: none;
-  font-size: 3.25rem;
-  line-height: 1;
-  color: rgba(219, 103, 0, 0.42);
-}
-
-.quill-wrapper .ql-editor .verse-quote-reference {
-  display: inline;
-  margin: 0 0.45rem 0 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #a95f24;
-}
-
-.quill-wrapper .ql-editor .verse-quote-text {
-  display: inline;
+.scholia-blocks p {
   margin: 0;
 }
 
-.quill-wrapper .ql-editor .verse-quote-number,
-.quill-wrapper .ql-editor blockquote.verse-quote sup {
-  display: inline-block;
-  font-size: 0.62rem;
-  line-height: 1;
-  font-weight: 700;
-  color: #db6700 !important;
-  vertical-align: super;
-  margin-right: 0.28rem;
+.scholia-blocks h1,
+.scholia-blocks h2,
+.scholia-blocks h3 {
+  color: #17120e;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
 }
 
-.quill-wrapper .ql-editor blockquote sup {
-  color: #db6700 !important;
+.scholia-blocks h1 { margin-top: 0.85em; font-size: 1.85em; }
+.scholia-blocks h2 { margin-top: 0.95em; font-size: 1.4em; }
+.scholia-blocks h3 { margin-top: 0.9em; font-size: 1.15em; }
+.scholia-blocks > :first-child { margin-top: 0; }
+
+.scholia-blocks ul,
+.scholia-blocks ol {
+  padding-left: 1.5rem;
+}
+
+.scholia-blocks ul { list-style: disc; }
+.scholia-blocks ol { list-style: decimal; }
+.scholia-blocks li::marker { color: #892a42; }
+.scholia-blocks li + li { margin-top: 0.15rem; }
+
+.scholia-blocks ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.1rem;
+}
+
+.scholia-blocks ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.scholia-blocks ul[data-type="taskList"] li > label {
+  flex-shrink: 0;
+  margin-top: 0.38rem;
+  user-select: none;
+}
+
+.scholia-blocks ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+
+.scholia-blocks ul[data-type="taskList"] input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+  accent-color: #8f1b38;
+}
+
+.scholia-blocks ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: #a09488;
+  text-decoration: line-through;
+}
+
+.scholia-blocks blockquote:not(.verse-quote) {
+  margin: 0.75rem 0;
+  border-left: 3px solid #241d17;
+  padding-left: 1rem;
+  color: #3e352c;
+}
+
+.scholia-blocks hr {
+  margin: 1.25rem 0;
+  border: 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.scholia-blocks hr.ProseMirror-selectednode {
+  border-top-color: #8f1b38;
+}
+
+.scholia-blocks code {
+  border-radius: 5px;
+  background: #f6f2f3;
+  padding: 0.1rem 0.35rem;
+  color: #892a42;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.87em;
+}
+
+.scholia-blocks pre {
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: #f6f2f3;
+  padding: 0.9rem 1rem;
+  font-size: 0.87em;
+  line-height: 1.6;
+}
+
+.scholia-blocks pre code {
+  background: none;
+  padding: 0;
+  color: #3c332a;
+}
+
+.scholia-blocks a {
+  color: #892a42;
+  text-decoration: underline;
+  text-decoration-color: rgba(137, 42, 66, 0.35);
+  text-underline-offset: 3px;
+}
+
+/* Highlighter marks: a soft marker stroke rather than a flat box. */
+.scholia-blocks mark {
+  border-radius: 0.3em;
+  padding: 0.05em 0.15em;
+  margin: 0 -0.05em;
+  color: inherit;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Placeholder on the empty block holding the cursor. */
+.scholia-blocks .is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: #b2a7a9;
+  pointer-events: none;
+}
+
+.scholia-blocks .verse-quote .is-empty::before,
+.scholia-blocks .verse-quote.is-empty::before {
+  content: none;
+}
+
+/* Callouts */
+.scholia-blocks .callout {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  padding: 0.85rem 1rem;
+}
+
+.scholia-blocks .callout-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-top: 0.05rem;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 700;
+  user-select: none;
+}
+
+.scholia-blocks .callout-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.scholia-blocks .callout-note { background: #f9eef1; border-color: #f1d7dd; }
+.scholia-blocks .callout-note .callout-icon { background: #f1d7dd; color: #8f1b38; }
+.scholia-blocks .callout-insight { background: #fdf6dc; border-color: #f3e6ae; }
+.scholia-blocks .callout-insight .callout-icon { background: #f3e6ae; color: #7a5d0b; }
+.scholia-blocks .callout-question { background: #edf3fa; border-color: #d3e2f2; }
+.scholia-blocks .callout-question .callout-icon { background: #d3e2f2; color: #2c5a8a; }
+.scholia-blocks .callout-application { background: #edf6eb; border-color: #d3e8cf; }
+.scholia-blocks .callout-application .callout-icon { background: #d3e8cf; color: #3d6b34; }
+
+/* Quoted passages */
+.scholia-blocks .verse-quote {
+  position: relative;
+  margin: 1rem 0;
+  border-left: 3px solid #8f1b38;
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(90deg, #f9eef1 0%, #fdf8f9 100%);
+  padding: 0.9rem 1.15rem 1rem;
+  color: #2e2317;
+}
+
+.scholia-blocks .verse-quote-reference {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: #8f1b38;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.scholia-blocks .verse-quote-text {
+  display: block;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.08em;
+  line-height: 1.8;
+}
+
+.scholia-blocks .verse-quote-number {
+  margin-right: 0.2rem;
+  color: #8f1b38;
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 0.62em;
+  font-weight: 700;
+}
+
+/* Block drag handle: hover-only, so hidden where there is nothing to
+   hover with. Touch screens get the full width back instead. */
+.drag-handle {
+  transition: opacity 120ms ease;
+}
+
+@media (hover: none) {
+  .drag-handle {
+    display: none !important;
+  }
+}
+
+.ProseMirror-selectednode:not(hr) {
+  border-radius: 8px;
+  outline: 2px solid rgba(143, 27, 56, 0.25);
+}
+
+.scholia-blocks .ProseMirror-dropcursor,
+.ProseMirror-dropcursor {
+  background-color: #8f1b38 !important;
 }
 
 .structured-text p {
@@ -345,7 +324,7 @@ a {
 
 .structured-text .structured-reference {
   display: inline-block;
-  color: #b25f16;
+  color: #831933;
   font-size: 0.68em;
   font-weight: 700;
   vertical-align: super;
@@ -354,39 +333,11 @@ a {
 
 .structured-text .structured-reference-separator {
   display: inline-block;
-  color: #b25f16;
+  color: #831933;
   font-size: 0.68em;
   font-weight: 700;
   vertical-align: super;
   letter-spacing: 0.02em;
-}
-
-.quill-wrapper .ql-toolbar {
-  border: 0 !important;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
-  padding: 0.75rem 1rem !important;
-}
-
-.quill-wrapper .ql-toolbar .ql-stroke {
-  stroke: #5e5449;
-}
-
-.quill-wrapper .ql-toolbar .ql-fill {
-  fill: #5e5449;
-}
-
-.quill-wrapper .ql-toolbar.ql-snow .ql-button:hover .ql-stroke,
-.quill-wrapper .ql-toolbar.ql-snow .ql-button.ql-active .ql-stroke {
-  stroke: #db6700;
-}
-
-.quill-wrapper .ql-toolbar.ql-snow .ql-button:hover .ql-fill,
-.quill-wrapper .ql-toolbar.ql-snow .ql-button.ql-active .ql-fill {
-  fill: #db6700;
-}
-
-.ql-snow .ql-editor blockquote {
-  border-left: 0 !important;
 }
 
 /* Static content pages: privacy, terms, sources & licenses.
@@ -436,7 +387,7 @@ a {
 }
 
 :where(.legal-prose) a {
-  color: #b06b36;
+  color: #892a42;
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -444,5 +395,5 @@ a {
 }
 
 :where(.legal-prose) a:hover {
-  color: #db6700;
+  color: #8f1b38;
 }

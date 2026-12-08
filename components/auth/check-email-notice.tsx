@@ -75,7 +75,7 @@ export function CheckEmailNotice() {
           type="button"
           onClick={() => void handleResend()}
           disabled={isResending}
-          className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#3c332a] transition hover:bg-[#f8f5f0] disabled:cursor-not-allowed disabled:text-[#a49a8e]"
+          className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#3c332a] transition hover:bg-[#f6f2f3] disabled:cursor-not-allowed disabled:text-[#a49a8e]"
         >
           {isResending ? "Sending..." : "Resend confirmation email"}
         </button>

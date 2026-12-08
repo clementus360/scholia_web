@@ -74,7 +74,7 @@ function CrossReferencesTabComponent({
                 return (
                   <span
                     key={reference.osisId}
-                    className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#7b6045]"
+                    className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#764a55]"
                   >
                     {reference.label}
                   </span>
@@ -87,7 +87,7 @@ function CrossReferencesTabComponent({
                   type="button"
                   onClick={() => onSelectReference(reference.osisId)}
                   title={`Load ${reference.label}`}
-                  className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#7b6045] transition hover:bg-[#db6700] hover:text-white"
+                  className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#764a55] transition hover:bg-[#8f1b38] hover:text-white"
                 >
                   {reference.label}
                 </button>

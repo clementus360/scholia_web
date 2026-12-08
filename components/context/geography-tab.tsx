@@ -25,7 +25,7 @@ const LocationMap = dynamic(() => import("@/components/context/location-map"), {
 
 function MapSkeleton({ label }: { label: string }) {
   return (
-    <div className="flex h-56 w-full items-center justify-center rounded-[14px] border border-black/8 bg-[#f3ece3] text-xs text-[#8f8171]">
+    <div className="flex h-56 w-full items-center justify-center rounded-[14px] border border-black/8 bg-[#efe7e9] text-xs text-[#8f8171]">
       {label}
     </div>
   );
@@ -73,7 +73,7 @@ function LocationCard({
   const hasCoordinates = location.point !== null;
 
   return (
-    <ContextCard className={`overflow-hidden transition ${isActive ? "ring-2 ring-[#db6700]/40" : ""}`}>
+    <ContextCard className={`overflow-hidden transition ${isActive ? "ring-2 ring-[#8f1b38]/40" : ""}`}>
       {location.imageUrl ? (
         <Image
           src={location.imageUrl}
@@ -125,7 +125,7 @@ function LocationCard({
               <button
                 type="button"
                 onClick={() => onFocus(location.id)}
-                className="rounded-full bg-[#db6700] px-3 py-1.5 text-[11px] font-medium text-white transition hover:bg-[#bf5b00]"
+                className="rounded-full bg-[#8f1b38] px-3 py-1.5 text-[11px] font-medium text-white transition hover:bg-[#7d1831]"
               >
                 Show on map
               </button>
@@ -133,7 +133,7 @@ function LocationCard({
                 href={`https://www.openstreetmap.org/?mlat=${location.point.latitude}&mlon=${location.point.longitude}#map=9/${location.point.latitude}/${location.point.longitude}`}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full border border-black/8 bg-white px-3 py-1.5 text-[11px] font-medium text-[#7b6045] transition hover:bg-[#fff6ec]"
+                className="rounded-full border border-black/8 bg-white px-3 py-1.5 text-[11px] font-medium text-[#764a55] transition hover:bg-[#fbf0f3]"
               >
                 Open in OpenStreetMap
               </a>
@@ -157,7 +157,7 @@ function LocationCard({
             {location.creditUrl ? (
               <>
                 {" · "}
-                <a href={location.creditUrl} target="_blank" rel="noreferrer" className="font-medium text-[#b06b36]">
+                <a href={location.creditUrl} target="_blank" rel="noreferrer" className="font-medium text-[#892a42]">
                   credit
                 </a>
               </>
