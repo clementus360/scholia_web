@@ -65,6 +65,10 @@ export type Note = {
   main_reference: string;
   content: string;
   verse_ids?: string[];
+  /** The caller's role on the note. */
+  role?: NoteRole;
+  /** Set only on notes shared with the caller. */
+  owner_name?: string;
   /** RFC 3339. */
   created_at?: string;
   /** RFC 3339. */
@@ -461,6 +465,10 @@ export type ContextTabKey =
 
 export type LocalNote = {
   id: number;
+  /** The signed-in user's role on this note. */
+  role: NoteRole;
+  /** Display name of the owner; empty for the user's own notes. */
+  ownerName: string;
   title: string;
   createdAt: string;
   updatedAt: string;
@@ -469,4 +477,61 @@ export type LocalNote = {
   excerpt: string;
   pinned?: boolean;
   referenceHint?: string;
+};
+/* -------------------------------------------------------------------------- */
+/* Sharing, comments and collaboration                                        */
+/* -------------------------------------------------------------------------- */
+
+/** Weakest first. The owner is never a member; the rest can be shared. */
+export type NoteRole = "viewer" | "commenter" | "editor" | "owner";
+export type ShareableRole = Exclude<NoteRole, "owner">;
+
+export type NoteMember = {
+  user_id: string;
+  display_name: string;
+  email: string;
+  role: ShareableRole;
+  created_at: string;
+};
+
+/** An invitation to an email with no confirmed account yet. */
+export type NoteInvite = {
+  id: number;
+  email: string;
+  role: ShareableRole;
+  created_at: string;
+};
+
+export type ShareLink = {
+  token: string;
+  role: ShareableRole;
+  created_at: string;
+};
+
+export type SharingState = {
+  members: NoteMember[];
+  invites: NoteInvite[];
+  link: ShareLink | null;
+};
+
+export type NoteComment = {
+  id: number;
+  note_id: number;
+  block_id: string;
+  /** Null on a thread's first comment. */
+  parent_id: number | null;
+  author_user_id: string;
+  author_name: string;
+  body: string;
+  /** The block's text when the thread was started. */
+  quote: string;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** One stored Yjs update; `data` is base64. */
+export type DocUpdate = {
+  id: number;
+  data: string;
 };

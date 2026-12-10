@@ -34,6 +34,11 @@ function resolveApiBaseUrl(): string {
   return "http://localhost:8080/api/v1";
 }
 
+/** Absolute URL of an API path, for requests that cannot use `apiFetch`. */
+export function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},

@@ -4,23 +4,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import type { Editor, JSONContent, Range } from "@tiptap/core";
 import { BubbleMenu } from "@tiptap/react/menus";
-import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
-import Highlight from "@tiptap/extension-highlight";
-import { TaskItem, TaskList } from "@tiptap/extension-list";
 import DragHandle from "@tiptap/extension-drag-handle-react";
+import Collaboration from "@tiptap/extension-collaboration";
+import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import {
   CALLOUT_TONES,
-  Callout,
   SlashCommand,
-  VerseNumber,
-  VerseQuote,
   VERSE_HIGHLIGHT_COLOR,
   VerseReferenceLinks,
   findReferenceRanges,
   referenceAt,
 } from "@/components/editor/extensions";
+import { BLOCK_ID_ATTRIBUTE, noteContentExtensions } from "@/components/editor/schema";
+import { CommentMarkers, commentMarkersKey } from "@/components/editor/comment-markers";
+import type { CommentMarkerState } from "@/components/editor/comment-markers";
+import type { CollabUser, NoteCollabProvider } from "@/lib/collab/provider";
+import { DOC_FIELD } from "@/lib/collab/seed";
 import type { SlashItem } from "@/components/editor/extensions";
 import { SlashMenu } from "@/components/editor/slash-menu";
 import type { SlashMenuHandle, SlashMenuState } from "@/components/editor/slash-menu";
@@ -38,7 +39,23 @@ type RichNoteEditorProps = {
   selectedVerseLabel: string | null;
   verseContext: NormalizedVerseContext | null;
   onInsertVerseQuote: (contentHtml: string, plainText: string) => void;
+  /**
+   * The note's live document. When set, it is the source of the content and
+   * `content` is ignored; when null, the editor works on `content` alone.
+   */
+  collab: NoteCollabProvider | null;
+  collabUser: CollabUser | null;
+  /** False for viewers and commenters. */
+  editable: boolean;
+  commentMarkers: CommentMarkerState;
+  /** Starts a thread on a block; absent when the user cannot comment. */
+  onCommentBlock?: (block: CommentTarget) => void;
+  onOpenBlockComments: (blockId: string) => void;
+  /** The ids of the note's top-level blocks, whenever they change. */
+  onBlocksChange?: (blockIds: string[]) => void;
 };
+
+export type CommentTarget = { id: string; text: string };
 
 /** Highlighter colours, soft enough to read through. */
 export const HIGHLIGHT_COLORS = [
@@ -180,6 +197,13 @@ export function RichNoteEditor({
   selectedVerseLabel,
   verseContext,
   onInsertVerseQuote,
+  collab,
+  collabUser,
+  editable,
+  commentMarkers,
+  onCommentBlock,
+  onOpenBlockComments,
+  onBlocksChange,
 }: RichNoteEditorProps) {
   const onChangeRef = useRef(onChange);
   const onBlurRef = useRef(onBlur);
@@ -187,6 +211,10 @@ export function RichNoteEditor({
   const selectedVerseLabelRef = useRef(selectedVerseLabel);
   const verseContextRef = useRef(verseContext);
   const onInsertVerseQuoteRef = useRef(onInsertVerseQuote);
+  const commentMarkersRef = useRef(commentMarkers);
+  const onOpenBlockCommentsRef = useRef(onOpenBlockComments);
+  const onBlocksChangeRef = useRef(onBlocksChange);
+  const lastBlockIdsRef = useRef("");
   const lastEmittedRef = useRef(content);
   const slashMenuRef = useRef<SlashMenuHandle>(null);
   const hoveredBlockRef = useRef<{ node: ProseMirrorNode; pos: number } | null>(null);
@@ -208,10 +236,13 @@ export function RichNoteEditor({
     selectedVerseLabelRef.current = selectedVerseLabel;
     verseContextRef.current = verseContext;
     onInsertVerseQuoteRef.current = onInsertVerseQuote;
-  }, [onChange, onBlur, onSelectVerse, selectedVerseLabel, verseContext, onInsertVerseQuote]);
+    onOpenBlockCommentsRef.current = onOpenBlockComments;
+    onBlocksChangeRef.current = onBlocksChange;
+  }, [onChange, onBlur, onSelectVerse, selectedVerseLabel, verseContext, onInsertVerseQuote, onOpenBlockComments, onBlocksChange]);
 
-  // Built once: the editor is created with them, and anything that changes
-  // between renders is read through the refs above.
+  // Built once per mount: the studio remounts the editor whenever the note or
+  // its collaboration mode changes, and anything that changes between renders
+  // is read through the refs above.
   const extensions = useMemo(() => {
     const insertQuote = (editor: Editor) =>
       insertVerseQuote(editor, selectedVerseLabelRef.current, verseContextRef.current, (html, text) => {
@@ -231,10 +262,28 @@ export function RichNoteEditor({
       },
     };
 
+    const live = collab
+      ? [
+          Collaboration.configure({
+            document: collab.doc,
+            field: DOC_FIELD,
+            // UniqueID waits for this before giving existing blocks ids.
+            onFirstRender: () => collab.markRendered(),
+          }),
+          CollaborationCaret.configure({
+            provider: collab,
+            user: collabUser ?? { name: "Someone", color: "#8f1b38" },
+          }),
+        ]
+      : [];
+
     return [
-      StarterKit.configure({
-        heading: { levels: [1, 2, 3] },
-        link: { openOnClick: false, autolink: true },
+      ...noteContentExtensions({ collaborative: Boolean(collab), editable }),
+      ...live,
+       
+      CommentMarkers.configure({
+        getState: () => commentMarkersRef.current,
+        onOpen: (blockId) => onOpenBlockCommentsRef.current(blockId),
       }),
       Placeholder.configure({
         includeChildren: true,
@@ -244,20 +293,14 @@ export function RichNoteEditor({
           return "Write, or type '/' for blocks…";
         },
       }),
-      Highlight.configure({ multicolor: true }),
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      Callout,
-      VerseQuote,
-      VerseNumber,
       // The callbacks below read refs when the editor fires them, on clicks
       // and keystrokes, never while rendering.
-      // eslint-disable-next-line react-hooks/refs
+       
       VerseReferenceLinks.configure({
         onSelect: (osisId) => onSelectVerseRef.current(osisId),
       }),
-      // eslint-disable-next-line react-hooks/refs
-      SlashCommand.configure({
+       
+      ...(editable ? [SlashCommand.configure({
         suggestion: {
           char: "/",
           command: ({ editor, range, props }) => props.run(editor, range),
@@ -280,14 +323,18 @@ export function RichNoteEditor({
             onExit: () => setSlashMenu(null),
           }),
         },
-      }),
+      })] : []),
     ];
+    // Mount-time configuration; see the comment above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const editor = useEditor({
     immediatelyRender: false,
     extensions,
-    content: normalizeNoteHtml(content),
+    editable,
+    // A live note's content comes from its document.
+    ...(collab ? {} : { content: normalizeNoteHtml(content) }),
     editorProps: {
       attributes: {
         class: "scholia-blocks",
@@ -295,7 +342,13 @@ export function RichNoteEditor({
         spellcheck: "true",
       },
     },
+    onCreate: ({ editor: current }) => emitBlockIds(current),
     onUpdate: ({ editor: current }) => {
+      emitBlockIds(current);
+      // Nothing to save for someone who cannot edit. For editors this also
+      // runs on other people's edits, which keeps the stored HTML current.
+      if (!current.isEditable) return;
+
       const html = current.getHTML();
       const text = notePlainText(current);
       lastEmittedRef.current = html;
@@ -315,16 +368,36 @@ export function RichNoteEditor({
     onBlur: () => onBlurRef.current(),
   });
 
-  // The editor is remounted per note, so this only catches the note's content
-  // being replaced from outside while it is open.
+  function emitBlockIds(current: Editor) {
+    const ids: string[] = [];
+    current.state.doc.forEach((node) => {
+      const id = node.attrs[BLOCK_ID_ATTRIBUTE] as string | null | undefined;
+      if (id) ids.push(id);
+    });
+    const signature = ids.join("|");
+    if (signature === lastBlockIdsRef.current) return;
+    lastBlockIdsRef.current = signature;
+    onBlocksChangeRef.current?.(ids);
+  }
+
+  // Rebuild the comment markers when the threads or the open one change.
   useEffect(() => {
-    if (!editor || content === lastEmittedRef.current) return;
+    commentMarkersRef.current = commentMarkers;
+    if (!editor || editor.isDestroyed) return;
+    editor.view.dispatch(editor.state.tr.setMeta(commentMarkersKey, true).setMeta("addToHistory", false));
+  }, [commentMarkers, editor]);
+
+  // The editor is remounted per note, so this only catches the note's content
+  // being replaced from outside while it is open. A live note never is: its
+  // content arrives through the document.
+  useEffect(() => {
+    if (collab || !editor || content === lastEmittedRef.current) return;
     lastEmittedRef.current = content;
     editor.commands.setContent(normalizeNoteHtml(content), { emitUpdate: false });
-  }, [content, editor]);
+  }, [collab, content, editor]);
 
   useEffect(() => {
-    if (!insertQuoteSignal || !editor) return;
+    if (!insertQuoteSignal || !editor || !editor.isEditable) return;
     insertVerseQuote(editor, selectedVerseLabelRef.current, verseContextRef.current, (html, text) => {
       lastEmittedRef.current = html;
       onInsertVerseQuoteRef.current(html, text);
@@ -350,15 +423,30 @@ export function RichNoteEditor({
       .run();
   };
 
+  const commentOnHoveredBlock = () => {
+    const target = hoveredBlockRef.current;
+    const id = target?.node.attrs[BLOCK_ID_ATTRIBUTE] as string | null | undefined;
+    if (!target || !id || !onCommentBlock) return;
+    onCommentBlock({ id, text: target.node.textContent });
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex min-h-0 flex-1 flex-col rounded-[28px] border border-black/6 bg-white shadow-[0_12px_32px_rgba(26,20,14,0.05)]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-black/6 px-5 py-3 text-xs text-[#8e8478]">
-          <span>
-            <kbd className="rounded border border-black/10 bg-[#f6f2f3] px-1 font-sans text-[11px]">/</kbd> for blocks
-          </span>
-          <span>Select text to highlight</span>
-          <span>References like John 3:16 are highlighted and open in the sidebar</span>
+          {editable ? (
+            <>
+              <span>
+                <kbd className="rounded border border-black/10 bg-[#f6f2f3] px-1 font-sans text-[11px]">/</kbd> for blocks
+              </span>
+              <span>Select text to highlight{onCommentBlock ? " or comment" : ""}</span>
+              <span>References like John 3:16 are highlighted and open in the sidebar</span>
+            </>
+          ) : (
+            <span>
+              {onCommentBlock ? "You can comment on this note: select text to start a thread" : "You can view this note"}
+            </span>
+          )}
           <button
             type="button"
             onClick={toggleFullWidth}
@@ -383,7 +471,7 @@ export function RichNoteEditor({
           <div className={`note-column mx-auto w-full ${isFullWidth ? "is-full-width" : ""} px-5 py-6 sm:px-14 sm:py-8 xl:py-10 2xl:px-20 2xl:py-12`}>
             {editor ? (
               <>
-                <DragHandle
+                {editable ? <DragHandle
                   editor={editor}
                   onNodeChange={({ node, pos }) => {
                     hoveredBlockRef.current = node ? { node, pos } : null;
@@ -399,6 +487,17 @@ export function RichNoteEditor({
                     >
                       <PlusIcon />
                     </button>
+                    {onCommentBlock ? (
+                      <button
+                        type="button"
+                        aria-label="Comment on this block"
+                        title="Comment on this block"
+                        onClick={commentOnHoveredBlock}
+                        className="flex h-6 w-6 items-center justify-center rounded-md transition hover:bg-[#f6f2f3] hover:text-[#5e5449]"
+                      >
+                        <CommentIcon />
+                      </button>
+                    ) : null}
                     <span
                       aria-label="Drag to move"
                       title="Drag to move"
@@ -407,8 +506,8 @@ export function RichNoteEditor({
                       <GripIcon />
                     </span>
                   </div>
-                </DragHandle>
-                <SelectionToolbar editor={editor} />
+                </DragHandle> : null}
+                <SelectionToolbar editor={editor} editable={editable} onComment={onCommentBlock} />
               </>
             ) : null}
             <EditorContent editor={editor} className="relative" />
@@ -468,7 +567,15 @@ function insertVerseQuote(
 }
 
 /** Formatting and highlighter colours for the selected text. */
-function SelectionToolbar({ editor }: { editor: Editor }) {
+function SelectionToolbar({
+  editor,
+  editable,
+  onComment,
+}: {
+  editor: Editor;
+  editable: boolean;
+  onComment?: (block: CommentTarget) => void;
+}) {
   const state = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
@@ -494,10 +601,32 @@ function SelectionToolbar({ editor }: { editor: Editor }) {
       editor={editor}
       shouldShow={({ editor: current, state: editorState }) => {
         const { empty } = editorState.selection;
-        return !empty && current.isEditable && !current.isActive("codeBlock") && !current.isActive("verseQuote");
+        if (empty) return false;
+        if (!current.isEditable) return Boolean(onComment);
+        return !current.isActive("codeBlock") && !current.isActive("verseQuote");
       }}
       className="flex items-center gap-0.5 rounded-xl border border-black/8 bg-white p-1 shadow-[0_12px_32px_rgba(47,16,23,0.16)]"
     >
+      {onComment ? (
+        <>
+          <button
+            type="button"
+            title="Comment on this block"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              const target = selectedBlock(editor);
+              if (target) onComment(target);
+            }}
+            className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-[#3c332a] transition hover:bg-[#f6f2f3]"
+          >
+            <CommentIcon />
+            Comment
+          </button>
+          {editable ? <span className="mx-1 h-5 w-px bg-black/10" aria-hidden="true" /> : null}
+        </>
+      ) : null}
+
+      {editable ? <>
       {marks.map((mark) => (
         <button
           key={mark.key}
@@ -553,7 +682,25 @@ function SelectionToolbar({ editor }: { editor: Editor }) {
           Clear
         </button>
       ) : null}
+      </> : null}
     </BubbleMenu>
+  );
+}
+
+/** The top-level block the selection starts in, if it has an id yet. */
+function selectedBlock(editor: Editor): CommentTarget | null {
+  const { $from } = editor.state.selection;
+  if ($from.depth < 1) return null;
+  const block = $from.node(1);
+  const id = block.attrs[BLOCK_ID_ATTRIBUTE] as string | null | undefined;
+  return id ? { id, text: block.textContent } : null;
+}
+
+function CommentIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+      <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
+    </svg>
   );
 }
 

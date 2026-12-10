@@ -1,9 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { findReferenceMatches, formatReferenceLabel } from "@/lib/reference";
 import { RichNoteEditor } from "@/components/rich-note-editor";
+import type { CommentTarget } from "@/components/rich-note-editor";
+import type { CommentMarkerState } from "@/components/editor/comment-markers";
+import { CommentsPanel } from "@/components/notes/comments-panel";
+import type { CommentDraft } from "@/components/notes/comments-panel";
+import { ShareDialog } from "@/components/notes/share-dialog";
+import { useNoteComments } from "@/components/notes/use-note-comments";
+import { collabColorFor, useNoteCollab } from "@/lib/collab/use-note-collab";
+import type { CollabPeer, CollabStatus } from "@/lib/collab/provider";
+import { META_MAP } from "@/lib/collab/seed";
 import { useAuth } from "@/components/auth-provider";
 import { stripHtml } from "@/lib/editor";
 import { ApiError } from "@/lib/api";
@@ -13,6 +22,8 @@ import {
   fetchLexiconDetail,
   fetchNotes,
   fetchVerseContext,
+  leaveNote,
+  roleAtLeast,
   updateNote,
 } from "@/lib/scholia";
 import type {
@@ -21,6 +32,7 @@ import type {
   LocalNote,
   NormalizedVerse,
   NormalizedVerseContext,
+  NoteRole,
 } from "@/lib/types";
 import { ContextTabSkeleton, EmptyContextCard } from "@/components/context/context-primitives";
 import { LoadingRegion, Skeleton, SkeletonLines } from "@/components/skeleton";
@@ -89,6 +101,9 @@ function hasValidVerseData(context: NormalizedVerseContext | null): boolean {
 export function ScholiaStudio() {
   const { principal, session, signOut } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // `/?note=<id>` opens that note, e.g. after joining one through a share link.
+  const requestedNoteId = Number(searchParams.get("note")) || null;
   // Notes and cached lexicon data belong to one account, so both are keyed on
   // the signed-in user and refetched if that changes.
   const userId = session?.user.id ?? null;
@@ -125,6 +140,11 @@ export function ScholiaStudio() {
   // True only once the server has answered with a list. "No notes" is a fact
   // worth acting on; "we have not asked yet" is not.
   const [hasLoadedNotes, setHasLoadedNotes] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  const [commentDraft, setCommentDraft] = useState<CommentDraft | null>(null);
+  const [activeCommentBlockId, setActiveCommentBlockId] = useState<string | null>(null);
+  const [blockIds, setBlockIds] = useState<string[]>([]);
 
   const lastSavedSnapshotRef = useRef<string>("");
   const firstNoteRequestRef = useRef(false);
@@ -140,6 +160,48 @@ export function ScholiaStudio() {
   const activeNote = useMemo(
     () => notes.find((note) => note.id === activeNoteId) ?? null,
     [activeNoteId, notes],
+  );
+
+  const activeRole: NoteRole = activeNote?.role ?? "viewer";
+  const canEdit = roleAtLeast(activeRole, "editor");
+  const canComment = roleAtLeast(activeRole, "commenter");
+  const isOwner = activeRole === "owner";
+
+  // Live editing. The seed source only matters the first time a note is ever
+  // opened collaboratively; see useNoteCollab.
+  const collabUser = useMemo(() => {
+    if (!userId) return null;
+    const name = principal?.display_name?.trim() || principal?.email?.split("@")[0] || "Someone";
+    return { name, color: collabColorFor(userId) };
+  }, [principal?.display_name, principal?.email, userId]);
+
+  const collabSource = useMemo(
+    () => (activeNote ? { id: activeNote.id, role: activeNote.role, content: activeNote.content, title: activeNote.title } : null),
+    // Only identity and role matter after the first open; content and title
+    // are read through a ref inside the hook.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeNote?.id, activeNote?.role],
+  );
+  const collab = useNoteCollab(collabSource, collabUser);
+  const collabProvider = collab.state.phase === "ready" ? collab.state.provider : null;
+
+  const noteComments = useNoteComments(activeNote?.id ?? null, collab.commentsVersion, () =>
+    collabProvider?.notifyCommentsChanged(),
+  );
+
+  const commentMarkers = useMemo<CommentMarkerState>(() => {
+    const counts = new Map<string, number>();
+    for (const comment of noteComments.comments) {
+      if (comment.parent_id === null && !comment.resolved_at) {
+        counts.set(comment.block_id, (counts.get(comment.block_id) ?? 0) + 1);
+      }
+    }
+    return { counts, activeBlockId: activeCommentBlockId ?? commentDraft?.blockId ?? null };
+  }, [activeCommentBlockId, commentDraft?.blockId, noteComments.comments]);
+
+  const openCommentCount = useMemo(
+    () => noteComments.comments.filter((comment) => comment.parent_id === null && !comment.resolved_at).length,
+    [noteComments.comments],
   );
 
   const selectedReferenceLabel = selectedVerseId
@@ -283,7 +345,8 @@ export function ScholiaStudio() {
         setNotes(loadedNotes);
 
         if (loadedNotes.length > 0) {
-          setActiveNoteId(loadedNotes[0].id);
+          const requested = loadedNotes.find((note) => note.id === requestedNoteId);
+          setActiveNoteId((requested ?? loadedNotes[0]).id);
         }
       })
       .catch((error: unknown) => {
@@ -304,6 +367,8 @@ export function ScholiaStudio() {
     return () => {
       isActive = false;
     };
+    // `requestedNoteId` is read on load only; changing it later does not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, reloadToken]);
 
   // An account with no notes has nothing to render, and a screen that only
@@ -352,7 +417,31 @@ export function ScholiaStudio() {
 
   useEffect(() => {
     setSelectedVerseId(null);
+    setCommentDraft(null);
+    setActiveCommentBlockId(null);
+    setBlockIds([]);
+    setIsShareOpen(false);
   }, [activeNoteId]);
+
+  // The title is shared through the live document, so a rename shows up for
+  // everyone with the note open.
+  useEffect(() => {
+    if (!collabProvider) return;
+    const meta = collabProvider.doc.getMap<string>(META_MAP);
+    const noteId = activeNoteRef.current?.id;
+
+    const applyRemoteTitle = () => {
+      const title = meta.get("title");
+      if (typeof title !== "string") return;
+      setNotes((current) =>
+        current.map((note) => (note.id === noteId && note.title !== title ? { ...note, title } : note)),
+      );
+    };
+
+    applyRemoteTitle();
+    meta.observe(applyRemoteTitle);
+    return () => meta.unobserve(applyRemoteTitle);
+  }, [collabProvider]);
 
   useEffect(() => {
     if (!activeNoteRef.current) {
@@ -536,6 +625,49 @@ export function ScholiaStudio() {
     }
   };
 
+  const handleLeaveActiveNote = async () => {
+    if (!activeNote || isOwner) return;
+    if (!window.confirm(`Leave "${activeNote.title || "Untitled Note"}"? You will lose access until it is shared with you again.`)) {
+      return;
+    }
+
+    setNotesError(null);
+    try {
+      await leaveNote(activeNote.id);
+      setNotes((current) => {
+        const remaining = current.filter((note) => note.id !== activeNote.id);
+        setActiveNoteId(remaining[0]?.id ?? null);
+        return remaining;
+      });
+    } catch (error) {
+      setNotesError(error instanceof Error ? error.message : "Failed to leave the note.");
+    }
+  };
+
+  const handleTitleChange = (title: string) => {
+    handleUpdateActiveNote({ title });
+    collabProvider?.doc.getMap<string>(META_MAP).set("title", title);
+  };
+
+  const handleCommentBlock = (block: CommentTarget) => {
+    setIsCommentsOpen(true);
+    setActiveCommentBlockId(block.id);
+    setCommentDraft({ blockId: block.id, quote: block.text.trim().slice(0, 500) });
+  };
+
+  const handleOpenBlockComments = useCallback((blockId: string) => {
+    setIsCommentsOpen(true);
+    setActiveCommentBlockId(blockId);
+  }, []);
+
+  const handleSelectCommentBlock = (blockId: string | null) => {
+    setActiveCommentBlockId(blockId);
+    if (!blockId) return;
+    document
+      .querySelector(`.scholia-blocks [data-id="${CSS.escape(blockId)}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
   const handleUpdateActiveNote = (patch: Partial<LocalNote>) => {
     if (!activeNote) {
       return;
@@ -558,7 +690,8 @@ export function ScholiaStudio() {
   };
 
   const persistNote = useCallback(async (note: LocalNote) => {
-    if (!note) {
+    // Viewers and commenters have nothing to save, and the API would refuse.
+    if (!note || !roleAtLeast(note.role, "editor")) {
       return;
     }
 
@@ -704,6 +837,31 @@ export function ScholiaStudio() {
     });
   }, []);
 
+  const commentsPanel = (
+    <CommentsPanel
+      comments={noteComments.comments}
+      error={noteComments.error}
+      loading={noteComments.loading}
+      role={activeRole}
+      currentUserId={userId}
+      blockIds={blockIds}
+      activeBlockId={activeCommentBlockId}
+      onSelectBlock={handleSelectCommentBlock}
+      draft={commentDraft}
+      onCancelDraft={() => setCommentDraft(null)}
+      onStartThread={noteComments.startThread}
+      onReply={noteComments.reply}
+      onEdit={noteComments.edit}
+      onSetResolved={noteComments.setResolved}
+      onDelete={noteComments.remove}
+      onClose={() => {
+        setIsCommentsOpen(false);
+        setCommentDraft(null);
+        setActiveCommentBlockId(null);
+      }}
+    />
+  );
+
   const contextBody = (
     <ContextPanel
       activeTab={activeTab}
@@ -769,7 +927,8 @@ export function ScholiaStudio() {
                 <input
                   aria-label="Note title"
                   value={activeNote.title}
-                  onChange={(event) => handleUpdateActiveNote({ title: event.target.value })}
+                  readOnly={!canEdit}
+                  onChange={(event) => handleTitleChange(event.target.value)}
                   onBlur={() => void persistActiveNote()}
                   className="min-w-0 border-0 bg-transparent text-2xl font-semibold tracking-tight text-[#1d1813] outline-none placeholder:text-[#978e82]"
                 />
@@ -778,6 +937,19 @@ export function ScholiaStudio() {
                     sidebar, where they cannot be mistaken for pills that
                     describe the note. */}
                 <div className="flex flex-wrap items-center gap-2">
+                  <PresenceIndicator
+                    peers={collab.peers}
+                    status={collab.status}
+                    live={Boolean(collabProvider)}
+                  />
+                  {!isOwner ? (
+                    <span
+                      className="rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#8a7f74]"
+                      title={activeNote.ownerName ? `Shared by ${activeNote.ownerName}` : undefined}
+                    >
+                      {ROLE_LABELS[activeRole]}
+                    </span>
+                  ) : null}
                   <span className="flex items-center justify-center rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#8a7f74]">
                     Updated {formatDate(activeNote.updatedAt)}
                   </span>
@@ -788,34 +960,99 @@ export function ScholiaStudio() {
                   ) : null}
                   <button
                     type="button"
-                    onClick={() => setNotePendingDeletion(activeNote)}
-                    aria-label="Delete note"
-                    title="Delete note"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#f0bdc4] bg-[#ffeff1] text-[#a51f31] transition hover:bg-[#ffe2e6]"
+                    onClick={() => setIsCommentsOpen((open) => !open)}
+                    aria-pressed={isCommentsOpen}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                      isCommentsOpen
+                        ? "border-[#e8b0be] bg-[#f6e2e7] text-[#681429]"
+                        : "border-black/8 bg-white text-[#7b6d5c] hover:bg-[#f6f2f3]"
+                    }`}
                   >
-                    <TrashIcon />
+                    Comments{openCommentCount > 0 ? ` (${openCommentCount})` : ""}
                   </button>
+                  {isOwner ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsShareOpen(true)}
+                      className="rounded-full bg-[#8f1b38] px-3.5 py-1 text-xs font-medium text-white transition hover:bg-[#7d1831]"
+                    >
+                      Share
+                    </button>
+                  ) : null}
+                  {isOwner ? (
+                    <button
+                      type="button"
+                      onClick={() => setNotePendingDeletion(activeNote)}
+                      aria-label="Delete note"
+                      title="Delete note"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#f0bdc4] bg-[#ffeff1] text-[#a51f31] transition hover:bg-[#ffe2e6]"
+                    >
+                      <TrashIcon />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void handleLeaveActiveNote()}
+                      className="rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#7b6d5c] transition hover:bg-[#ffeff1] hover:text-[#a51f31]"
+                    >
+                      Leave
+                    </button>
+                  )}
                 </div>
               </div>
               <p className="mt-2 text-sm text-[#7e7468]">
-                Write sermon notes, reading observations, or a simple thought flow while the verse context hydrates beside you.
+                {isOwner
+                  ? "Write sermon notes, reading observations, or a simple thought flow while the verse context hydrates beside you."
+                  : `Shared with you${activeNote.ownerName ? ` by ${activeNote.ownerName}` : ""}.`}
               </p>
+              {collab.state.phase === "error" ? (
+                <p className="mt-2 text-sm text-[#9a6a12]">
+                  Live editing is unavailable right now ({collab.state.message}). Your changes still save, but
+                  others will not see them until they reopen the note.
+                </p>
+              ) : null}
               {notesError ? <p className="mt-2 text-sm text-[#a51f31]">{notesError}</p> : null}
             </div>
           </div>
 
-          <RichNoteEditor
-            key={activeNote.id}
-            noteId={activeNote.id}
-            content={activeNote.content}
-            insertQuoteSignal={insertQuoteSignal}
-            onChange={handleContentChange}
-            onBlur={() => void persistActiveNote()}
-            onSelectVerse={handleSelectVerse}
-            selectedVerseLabel={selectedReferenceLabel}
-            verseContext={contextResult.data}
-            onInsertVerseQuote={handleInsertVerseQuote}
-          />
+          <div className="flex min-h-0 flex-1 gap-4">
+            {collab.state.phase === "loading" ? (
+              <LoadingRegion
+                label="Opening note"
+                className="flex min-h-0 flex-1 flex-col rounded-[28px] border border-black/6 bg-white p-8"
+              >
+                <SkeletonLines count={6} />
+              </LoadingRegion>
+            ) : (
+              <RichNoteEditor
+                // Remounted when live editing comes or goes: the editor's
+                // extensions are fixed when it is created.
+                key={`${activeNote.id}:${collab.state.phase}`}
+                noteId={activeNote.id}
+                content={activeNote.content}
+                insertQuoteSignal={insertQuoteSignal}
+                onChange={handleContentChange}
+                onBlur={() => void persistActiveNote()}
+                onSelectVerse={handleSelectVerse}
+                selectedVerseLabel={selectedReferenceLabel}
+                verseContext={contextResult.data}
+                onInsertVerseQuote={handleInsertVerseQuote}
+                collab={collabProvider}
+                collabUser={collabUser}
+                editable={canEdit}
+                commentMarkers={commentMarkers}
+                onCommentBlock={canComment ? handleCommentBlock : undefined}
+                onOpenBlockComments={handleOpenBlockComments}
+                onBlocksChange={setBlockIds}
+              />
+            )}
+
+            {isCommentsOpen && isDesktopLayout ? (
+              <div className="w-80 shrink-0 overflow-hidden rounded-[28px] border border-black/6 shadow-[0_12px_32px_rgba(26,20,14,0.05)]">
+                {commentsPanel}
+              </div>
+            ) : null}
+          </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-black/6 bg-white/80 px-4 py-3 text-sm text-[#6f6458]">
             <span className="font-medium text-[#1f1913]">Linked verses</span>
@@ -973,6 +1210,21 @@ export function ScholiaStudio() {
             />
           </div>
         </>
+      ) : null}
+
+      {isCommentsOpen && !isDesktopLayout ? (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px]"
+            onClick={() => setIsCommentsOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="fixed inset-y-0 right-0 z-50 w-[90vw] max-w-[380px] shadow-xl">{commentsPanel}</div>
+        </>
+      ) : null}
+
+      {isShareOpen && isOwner ? (
+        <ShareDialog noteId={activeNote.id} noteTitle={activeNote.title} onClose={() => setIsShareOpen(false)} />
       ) : null}
 
       {notePendingDeletion ? (
@@ -1173,16 +1425,23 @@ function NotesSidebar({
         {isCreatingNote ? "Adding..." : "Add Note"}
       </button>
 
-      <div className="mt-6 flex min-h-0 flex-1 flex-col gap-4">
+      <div className="mt-6 min-h-0 flex-1 overflow-y-auto">
+        {[
+          { label: "My notes", items: notes.filter((note) => note.role === "owner") },
+          { label: "Shared with me", items: notes.filter((note) => note.role !== "owner") },
+        ]
+          .filter((section) => section.label === "My notes" || section.items.length > 0)
+          .map((section) => (
+        <div key={section.label} className="mb-5 flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <p className="text-xs uppercase tracking-[0.14em] text-[#8c7b6a]">All notes</p>
+          <p className="text-xs uppercase tracking-[0.14em] text-[#8c7b6a]">{section.label}</p>
           <span className="rounded-full bg-white px-2 py-1 text-[11px] font-medium text-[#92877c]">
-            {notes.length}
+            {section.items.length}
           </span>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-          {notes.map((note) => {
+        <div className="space-y-2">
+          {section.items.map((note) => {
             const selected = note.id === activeNoteId;
 
             return (
@@ -1209,11 +1468,16 @@ function NotesSidebar({
                 {selectedVerseId && note.verseIds.includes(selectedVerseId) ? (
                   <p className="mt-2 text-[11px] font-medium text-[#892a42]">Current verse linked</p>
                 ) : null}
-                <p className="mt-3 text-[11px] text-[#aea196]">{formatDate(note.updatedAt)}</p>
+                <p className="mt-3 text-[11px] text-[#aea196]">
+                  {formatDate(note.updatedAt)}
+                  {note.role !== "owner" && note.ownerName ? ` · ${note.ownerName}` : ""}
+                </p>
               </button>
             );
           })}
         </div>
+        </div>
+          ))}
       </div>
 
       {/* Bleeds to the sidebar edges so the divider reads as a floor under the
@@ -1576,4 +1840,53 @@ function formatDate(value: string) {
     month: "short",
     day: "numeric",
   }).format(new Date(value));
+}
+
+const ROLE_LABELS: Record<NoteRole, string> = {
+  owner: "Owner",
+  editor: "Can edit",
+  commenter: "Can comment",
+  viewer: "View only",
+};
+
+/** Who else has the note open, and whether live editing is connected. */
+function PresenceIndicator({ peers, status, live }: { peers: CollabPeer[]; status: CollabStatus; live: boolean }) {
+  if (!live) return null;
+
+  const shown = peers.slice(0, 4);
+  const statusLabel =
+    status === "live" ? "Live" : status === "connecting" ? "Connecting…" : "Offline - changes will sync when back";
+
+  return (
+    <div className="flex items-center gap-2">
+      {shown.length > 0 ? (
+        <div className="flex -space-x-1.5">
+          {shown.map((peer) => (
+            <span
+              key={peer.clientId}
+              title={peer.name}
+              className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#fcf7f8] text-[11px] font-semibold text-white"
+              style={{ backgroundColor: peer.color }}
+            >
+              {peer.name.charAt(0).toUpperCase()}
+            </span>
+          ))}
+          {peers.length > shown.length ? (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#fcf7f8] bg-[#d9cfd2] text-[11px] font-semibold text-[#5e5449]">
+              +{peers.length - shown.length}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      <span className="flex items-center gap-1.5 text-xs text-[#8a7f74]" title={statusLabel}>
+        <span
+          aria-hidden="true"
+          className={`h-2 w-2 rounded-full ${
+            status === "live" ? "bg-[#3f9d5a]" : status === "connecting" ? "bg-[#d6a63a]" : "bg-[#c2414b]"
+          }`}
+        />
+        <span className="sr-only">{statusLabel}</span>
+      </span>
+    </div>
+  );
 }

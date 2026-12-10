@@ -15,8 +15,13 @@ import type {
   NormalizedAnalysisToken,
   NormalizedLexiconDetail,
   NormalizedVerseContext,
+  DocUpdate,
   Note,
+  NoteComment,
+  NoteRole,
   Principal,
+  ShareableRole,
+  SharingState,
 } from "@/lib/types";
 
 type NotesData = Note[];
@@ -160,12 +165,173 @@ export async function fetchLexiconDetail(strongsId: string): Promise<NormalizedL
   return normalizeLexiconDetail(response.data, strongsId);
 }
 
+export function roleAtLeast(role: NoteRole, min: NoteRole): boolean {
+  const rank: Record<NoteRole, number> = { viewer: 1, commenter: 2, editor: 3, owner: 4 };
+  return rank[role] >= rank[min];
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sharing                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export async function fetchSharing(noteId: number): Promise<SharingState> {
+  return requireData(await apiFetch<SharingState>(`/notes/${noteId}/sharing`));
+}
+
+/** Shares with an account, or invites the address if it has none yet. */
+export async function shareNoteByEmail(noteId: number, email: string, role: ShareableRole): Promise<SharingState> {
+  return requireData(
+    await apiFetch<SharingState>(`/notes/${noteId}/members`, {
+      method: "POST",
+      body: JSON.stringify({ email, role }),
+    }),
+  );
+}
+
+export async function updateMemberRole(noteId: number, userId: string, role: ShareableRole): Promise<SharingState> {
+  return requireData(
+    await apiFetch<SharingState>(`/notes/${noteId}/members/${encodeURIComponent(userId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
+  );
+}
+
+export async function removeMember(noteId: number, userId: string): Promise<SharingState> {
+  return requireData(
+    await apiFetch<SharingState>(`/notes/${noteId}/members/${encodeURIComponent(userId)}`, {
+      method: "DELETE",
+    }),
+  );
+}
+
+/** Removes the signed-in user from a note shared with them. */
+export async function leaveNote(noteId: number): Promise<void> {
+  await apiFetch<unknown>(`/notes/${noteId}/members/me`, { method: "DELETE" });
+}
+
+export async function deleteInvite(noteId: number, inviteId: number): Promise<SharingState> {
+  return requireData(
+    await apiFetch<SharingState>(`/notes/${noteId}/invites/${inviteId}`, { method: "DELETE" }),
+  );
+}
+
+export async function setShareLink(noteId: number, role: ShareableRole, regenerate = false): Promise<SharingState> {
+  return requireData(
+    await apiFetch<SharingState>(`/notes/${noteId}/link`, {
+      method: "PUT",
+      body: JSON.stringify({ role, regenerate }),
+    }),
+  );
+}
+
+export async function deleteShareLink(noteId: number): Promise<SharingState> {
+  return requireData(await apiFetch<SharingState>(`/notes/${noteId}/link`, { method: "DELETE" }));
+}
+
+/** Joins the note behind a share link and returns it. */
+export async function joinShareLink(token: string): Promise<LocalNote> {
+  const response = await apiFetch<Note>(`/shared/${encodeURIComponent(token)}/join`, { method: "POST" });
+  return mapNoteToLocal(requireData(response));
+}
+
+export function shareLinkUrl(token: string): string {
+  return new URL(`/shared/${encodeURIComponent(token)}`, window.location.origin).toString();
+}
+
+/* -------------------------------------------------------------------------- */
+/* Comments                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export async function fetchComments(noteId: number): Promise<NoteComment[]> {
+  return (await apiFetch<NoteComment[]>(`/notes/${noteId}/comments`)).data ?? [];
+}
+
+export async function createComment(
+  noteId: number,
+  input: { blockId: string; quote: string; body: string } | { parentId: number; body: string },
+): Promise<NoteComment> {
+  const payload =
+    "parentId" in input
+      ? { parent_id: input.parentId, body: input.body }
+      : { block_id: input.blockId, quote: input.quote, body: input.body };
+
+  return requireData(
+    await apiFetch<NoteComment>(`/notes/${noteId}/comments`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  );
+}
+
+export async function updateComment(
+  noteId: number,
+  commentId: number,
+  patch: { body?: string; resolved?: boolean },
+): Promise<NoteComment> {
+  return requireData(
+    await apiFetch<NoteComment>(`/notes/${noteId}/comments/${commentId}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
+  );
+}
+
+export async function deleteComment(noteId: number, commentId: number): Promise<void> {
+  await apiFetch<unknown>(`/notes/${noteId}/comments/${commentId}`, { method: "DELETE" });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Collaborative document                                                     */
+/* -------------------------------------------------------------------------- */
+
+export async function fetchNoteDoc(noteId: number): Promise<DocUpdate[]> {
+  return requireData(await apiFetch<{ updates: DocUpdate[] }>(`/notes/${noteId}/doc`)).updates;
+}
+
+export async function appendNoteDocUpdate(noteId: number, data: string): Promise<number> {
+  const response = await apiFetch<{ id: number }>(`/notes/${noteId}/doc/updates`, {
+    method: "POST",
+    body: JSON.stringify({ data }),
+  });
+  return requireData(response).id;
+}
+
+/**
+ * Stores `data` as the document's first update unless someone else already
+ * did, and returns the log as stored either way.
+ */
+export async function seedNoteDoc(noteId: number, data: string): Promise<{ seeded: boolean; updates: DocUpdate[] }> {
+  return requireData(
+    await apiFetch<{ seeded: boolean; updates: DocUpdate[] }>(`/notes/${noteId}/doc/seed`, {
+      method: "POST",
+      body: JSON.stringify({ data }),
+    }),
+  );
+}
+
+export async function compactNoteDoc(noteId: number, data: string, mergedIds: number[]): Promise<void> {
+  await apiFetch<unknown>(`/notes/${noteId}/doc/compact`, {
+    method: "POST",
+    body: JSON.stringify({ data, merged_ids: mergedIds }),
+  });
+}
+
+function requireData<T>(response: { data?: T }): T {
+  if (response.data === undefined || response.data === null) {
+    throw new Error("The API returned an empty response.");
+  }
+  return response.data;
+}
+
 function mapNoteToLocal(note: Note): LocalNote {
   const createdAt = note.created_at ?? new Date().toISOString();
   const updatedAt = note.updated_at ?? createdAt;
 
   return {
     id: note.id,
+    role: note.role ?? "owner",
+    ownerName: note.owner_name ?? "",
     title: note.title,
     createdAt,
     updatedAt,
