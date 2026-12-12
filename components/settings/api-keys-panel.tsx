@@ -8,7 +8,8 @@ import type { ApiKey, AuthScope } from "@/lib/types";
 
 const ALL_SCOPES: AuthScope[] = ["read", "write"];
 
-export function ApiKeysPanel() {
+/** `embedded` drops the page frame and heading, for use inside Settings. */
+export function ApiKeysPanel({ embedded = false }: { embedded?: boolean } = {}) {
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -125,8 +126,9 @@ export function ApiKeysPanel() {
   };
 
   return (
-    <main className="min-h-[calc(100dvh-var(--site-footer-h))] w-full bg-paper px-5 py-6 lg:px-8 lg:py-8">
-      <div className="mx-auto w-full max-w-3xl">
+    <div className={embedded ? "" : "min-h-[calc(100dvh-var(--site-footer-h))] w-full bg-paper px-5 py-6 lg:px-8 lg:py-8"}>
+      <div className={embedded ? "" : "mx-auto w-full max-w-3xl"}>
+        {embedded ? null : (
         <header>
           <p className="text-xs font-medium text-ink-3">Settings</p>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
@@ -143,6 +145,7 @@ export function ApiKeysPanel() {
             manage keys themselves - only a signed-in session can do that.
           </p>
         </header>
+        )}
 
         {createdKey?.token ? (
           <section className="mt-6 rounded-3xl border border-ink-3 bg-paper p-5">
@@ -332,7 +335,7 @@ export function ApiKeysPanel() {
           onConfirm={() => void handleRevoke()}
         />
       ) : null}
-    </main>
+    </div>
   );
 }
 

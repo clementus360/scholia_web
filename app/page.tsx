@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { AccountDeletedNotice } from "@/components/landing/account-deleted-notice";
 import Link from "next/link";
 import { Badge, ScholiaMark, Wordmark } from "@/components/auth/auth-ui";
 import { HeaderActions, LandingCta } from "@/components/landing/landing-cta";
@@ -72,6 +74,9 @@ const FAQ = [
 export default function LandingPage() {
   return (
     <main className="w-full bg-paper text-ink">
+      <Suspense fallback={null}>
+        <AccountDeletedNotice />
+      </Suspense>
       <header className="mx-auto flex h-20 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
         <Wordmark />
         <nav aria-label="Sections" className="hidden items-center gap-8 text-sm text-ink-2 md:flex">

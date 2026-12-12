@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { AccountAvatar } from "@/components/account-avatar";
 import { ScholiaMark } from "@/components/auth/auth-ui";
 import { FolderGlyph } from "@/components/notes/folder-picker";
 import { stripHtml } from "@/lib/editor";
@@ -43,6 +44,7 @@ export function NotesSidebar({
   isOpen,
   isCreatingNote,
   email,
+  account,
   onSignOut,
 }: {
   notes: LocalNote[];
@@ -64,6 +66,8 @@ export function NotesSidebar({
   isOpen: boolean;
   isCreatingNote: boolean;
   email: string | null;
+  /** Name and picture for the account block; the picture comes from Google. */
+  account?: { name: string; avatarUrl: string | null };
   onSignOut: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -427,7 +431,7 @@ export function NotesSidebar({
       </div>
 
       <div className="-mx-4 mt-3 shrink-0 border-t border-line px-4 pt-3">
-        <AccountBlock email={email} onSignOut={onSignOut} />
+        <AccountBlock email={email} name={account?.name} avatarUrl={account?.avatarUrl ?? null} onSignOut={onSignOut} />
       </div>
     </aside>
   );
@@ -904,26 +908,34 @@ export function formatDate(value: string) {
  * Who you are signed in as, and how to sign out. Kept out of the note header
  * because a button that sits among status pills reads as one.
  */
-export function AccountBlock({ email, onSignOut }: { email: string | null; onSignOut: () => void }) {
-  const initial = email?.trim().charAt(0).toUpperCase() || "?";
+export function AccountBlock({
+  email,
+  name,
+  avatarUrl = null,
+  onSignOut,
+}: {
+  email: string | null;
+  name?: string;
+  avatarUrl?: string | null;
+  onSignOut: () => void;
+}) {
+  const shownName = name?.trim() ?? "";
 
   return (
     <div>
       <div className="flex items-center gap-2.5">
-        <span
-          aria-hidden="true"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rubric-soft text-xs font-semibold text-ink"
-        >
-          {initial}
-        </span>
-        <p className="min-w-0 truncate text-xs text-ink-2" title={email ?? undefined}>
-          {email ?? "Signed in"}
-        </p>
+        <AccountAvatar name={shownName || email || ""} avatarUrl={avatarUrl} />
+        <div className="min-w-0">
+          {shownName ? <p className="truncate text-xs font-semibold text-ink">{shownName}</p> : null}
+          <p className="truncate text-xs text-ink-2" title={email ?? undefined}>
+            {email ?? "Signed in"}
+          </p>
+        </div>
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-2">
         <Link
-          href="/settings/api-keys"
+          href="/settings"
           className="-ml-1.5 rounded-lg px-1.5 py-1 text-xs font-medium text-ink-3 transition hover:bg-sunken hover:text-ink"
         >
           Settings

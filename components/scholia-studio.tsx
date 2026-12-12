@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { findReferenceMatches, formatReferenceLabel } from "@/lib/reference";
 import { RichNoteEditor } from "@/components/rich-note-editor";
@@ -13,7 +14,8 @@ import { ExportMenu } from "@/components/notes/export-menu";
 import { PresentMode } from "@/components/notes/present-mode";
 import { ChapterReader } from "@/components/context/chapter-reader";
 import type { QuoteSource } from "@/components/editor/passage-dialog";
-import { WELCOME_NOTE, findTemplate } from "@/lib/templates";
+import { NOTE_TEMPLATES, WELCOME_NOTE, findTemplate } from "@/lib/templates";
+import { providerProfile } from "@/lib/account";
 import {
   DEFAULT_TRANSLATION,
   FALLBACK_TRANSLATIONS,
@@ -34,6 +36,7 @@ import { stripHtml } from "@/lib/editor";
 import { ApiError } from "@/lib/api";
 import {
   createNote,
+  createStarterNote,
   deleteNote,
   fetchLexiconDetail,
   fetchNotes,
@@ -122,6 +125,10 @@ export function ScholiaStudio() {
   // Notes and cached lexicon data belong to one account, so both are keyed on
   // the signed-in user and refetched if that changes.
   const userId = session?.user.id ?? null;
+  const userIdRef = useRef(userId);
+  useEffect(() => {
+    userIdRef.current = userId;
+  }, [userId]);
 
   const [notes, setNotes] = useState<LocalNote[]>([]);
   const [activeNoteId, setActiveNoteId] = useState<number | null>(null);
@@ -177,7 +184,12 @@ export function ScholiaStudio() {
   const [publicTokens, setPublicTokens] = useState<Record<number, string>>({});
 
   const lastSavedSnapshotRef = useRef<string>("");
-  const firstNoteRequestRef = useRef(false);
+  // Notes deleted in this session: a save still in flight for one of them
+  // must not turn its "not found" into an error.
+  const deletedNoteIdsRef = useRef<Set<number>>(new Set());
+  // Whether this load has already decided about the welcome note.
+  const starterCheckedRef = useRef(false);
+  const [isCreatingStarter, setIsCreatingStarter] = useState(false);
   const autosaveTimerRef = useRef<number | null>(null);
   const activeNoteRef = useRef<LocalNote | null>(null);
   const persistNoteRef = useRef<(note: LocalNote) => Promise<void>>(async () => { });
@@ -366,6 +378,7 @@ export function ScholiaStudio() {
     setNotesError(null);
     setFirstNoteError(null);
     setHasLoadedNotes(false);
+    starterCheckedRef.current = false;
 
     fetchNotes()
       .then((loadedNotes) => {
@@ -403,64 +416,58 @@ export function ScholiaStudio() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, reloadToken]);
 
-  // An account with no notes has nothing to render, and a screen that only
-  // offers "create your first note" is a dead end asking to be clicked through.
-  // The blank note is made for the user instead, so they always land in the
-  // studio proper - on first sign-in, and again after deleting the last note.
+  // A new account opens on the welcome note. That is decided once per load,
+  // never again in the session: deleting every note leaves an empty studio
+  // with a "New note" button rather than a note nobody asked for. The server
+  // creates it only if the account has no notes, under a lock, so a double
+  // run (two tabs, a remount) cannot make two.
+  const accountCreatedAt = session?.user.created_at ?? null;
   useEffect(() => {
-    const needsFirstNote =
-      hasLoadedNotes && notes.length === 0 && !notesError && !firstNoteError;
+    if (!hasLoadedNotes || starterCheckedRef.current || notesError) return;
+    starterCheckedRef.current = true;
+    if (notes.length > 0 || !userId) return;
 
-    // The ref, not the state, is what makes this safe: state updates land too
-    // late to stop a second run of this effect from posting a second note.
-    if (!needsFirstNote || firstNoteRequestRef.current) {
-      return;
-    }
-
-    let isActive = true;
-    firstNoteRequestRef.current = true;
-
-    // The tour is for a new account; someone who has deleted every note gets
-    // a blank page instead of the tour again.
-    const welcomedKey = `scholia:welcomed:${userId ?? "anon"}`;
+    const welcomedKey = `scholia:welcomed:${userId}`;
     let welcomed = false;
     try {
       welcomed = window.localStorage.getItem(welcomedKey) === "1";
     } catch {
-      // Storage unavailable: show the tour.
+      // Storage unavailable: rely on the account's age alone.
     }
+    const ageMs = accountCreatedAt ? Date.now() - new Date(accountCreatedAt).getTime() : Infinity;
+    const isNewAccount = Number.isFinite(ageMs) && ageMs < 24 * 60 * 60 * 1000;
+    if (welcomed || !isNewAccount) return;
 
-    createNote(welcomed ? {} : WELCOME_NOTE)
+    const forUser = userId;
+    setIsCreatingStarter(true);
+    createStarterNote(WELCOME_NOTE)
       .then((created) => {
         try {
           window.localStorage.setItem(welcomedKey, "1");
         } catch {
-          // Not remembered; harmless.
+          // Not remembered; the server still refuses a second one.
         }
-        if (!isActive) {
+        // Kept even if the component re-rendered meanwhile: dropping it here
+        // is what used to leave a note on the server the list never showed.
+        if (forUser !== userIdRef.current) return;
+        if (created) {
+          setNotes((current) => (current.some((note) => note.id === created.id) ? current : [created, ...current]));
+          setActiveNoteId((current) => current ?? created.id);
           return;
         }
-
-        setNotes([created]);
-        setActiveNoteId(created.id);
+        // The account has notes after all (another tab made the welcome note
+        // first): show them rather than an empty studio.
+        return fetchNotes().then((loaded) => {
+          if (forUser !== userIdRef.current || loaded.length === 0) return;
+          setNotes((current) => (current.length > 0 ? current : loaded));
+          setActiveNoteId((current) => current ?? loaded[0].id);
+        });
       })
       .catch((error: unknown) => {
-        if (!isActive) {
-          return;
-        }
-
-        setFirstNoteError(
-          error instanceof Error ? error.message : "Failed to create your first note.",
-        );
+        setFirstNoteError(error instanceof Error ? error.message : "Could not create your first note.");
       })
-      .finally(() => {
-        firstNoteRequestRef.current = false;
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [firstNoteError, hasLoadedNotes, notes.length, notesError, userId]);
+      .finally(() => setIsCreatingStarter(false));
+  }, [accountCreatedAt, hasLoadedNotes, notes.length, notesError, userId]);
 
   // A verse to open with the next note, when one is chosen by passage.
   const pendingVerseRef = useRef<string | null>(null);
@@ -736,8 +743,14 @@ export function ScholiaStudio() {
     setNotesError(null);
     setIsDeletingNote(true);
 
+    // Stop any save of this note before it goes: one landing after the delete
+    // would come back "not found".
+    const deletingId = notePendingDeletion.id;
+    if (autosaveTimerRef.current) window.clearTimeout(autosaveTimerRef.current);
+    deletedNoteIdsRef.current.add(deletingId);
+
     try {
-      await deleteNote(notePendingDeletion.id);
+      await deleteNote(deletingId);
 
       setNotes((current) => {
         const remaining = current.filter((note) => note.id !== notePendingDeletion.id);
@@ -748,6 +761,17 @@ export function ScholiaStudio() {
       setSelectedVerseId(null);
       setNotePendingDeletion(null);
     } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        // Already gone: the outcome the person asked for.
+        setNotes((current) => {
+          const remaining = current.filter((note) => note.id !== deletingId);
+          setActiveNoteId(remaining[0]?.id ?? null);
+          return remaining;
+        });
+        setNotePendingDeletion(null);
+        return;
+      }
+      deletedNoteIdsRef.current.delete(deletingId);
       setNotesError(error instanceof Error ? error.message : "Failed to delete note.");
     } finally {
       setIsDeletingNote(false);
@@ -820,7 +844,7 @@ export function ScholiaStudio() {
 
   const persistNote = useCallback(async (note: LocalNote) => {
     // Viewers and commenters have nothing to save, and the API would refuse.
-    if (!note || !roleAtLeast(note.role, "editor")) {
+    if (!note || !roleAtLeast(note.role, "editor") || deletedNoteIdsRef.current.has(note.id)) {
       return;
     }
 
@@ -857,6 +881,17 @@ export function ScholiaStudio() {
     } catch (error) {
       if (isUnresolvedVerseError(error)) {
         setVerseError(error.message);
+        return;
+      }
+
+      if (error instanceof ApiError && error.status === 404) {
+        // Deleted here a moment ago: the save simply lost the race.
+        if (deletedNoteIdsRef.current.has(note.id)) return;
+        // Deleted or unshared elsewhere: drop it rather than fail the studio.
+        deletedNoteIdsRef.current.add(note.id);
+        setNotes((current) => current.filter((currentNote) => currentNote.id !== note.id));
+        setActiveNoteId((current) => (current === note.id ? null : current));
+        setNotesError(`“${note.title || "Untitled Note"}” no longer exists. It was deleted, or is no longer shared with you.`);
         return;
       }
 
@@ -1086,14 +1121,12 @@ export function ScholiaStudio() {
   // Loading the notes and minting the first one are the same wait as far as the
   // user is concerned, so both sit behind the studio skeleton rather than
   // flashing an interim screen between them.
-  const isPreparingFirstNote =
-    notes.length === 0 && !notesError && !firstNoteError;
-
-  if (isLoadingNotes || isPreparingFirstNote) {
+  if (isLoadingNotes || (notes.length === 0 && isCreatingStarter)) {
     return <StudioSkeleton isDesktopLayout={isDesktopLayout} />;
   }
 
-  if (!activeNote) {
+  // Only a failed load is a dead end. Having no notes is a normal state.
+  if (!hasLoadedNotes) {
     return (
       <StudioUnavailable
         message={notesError ?? firstNoteError}
@@ -1109,7 +1142,11 @@ export function ScholiaStudio() {
     );
   }
 
-  const currentNote = activeNote;
+  const fromProvider = providerProfile(session?.user);
+  const account = {
+    name: principal?.display_name?.trim() || fromProvider.name,
+    avatarUrl: fromProvider.avatarUrl,
+  };
 
   const notesSidebar = (mobile: boolean) => (
     <NotesSidebar
@@ -1119,7 +1156,7 @@ export function ScholiaStudio() {
       onRenameFolder={handleRenameFolder}
       onRemoveFolder={handleRemoveFolder}
       onMoveNote={(noteId, folder) => void handleMoveNotes([noteId], folder)}
-      activeNoteId={currentNote.id}
+      activeNoteId={activeNote?.id ?? -1}
       selectedVerseId={selectedVerseId}
       onSelectNote={(noteId) => {
         void persistActiveNote();
@@ -1135,6 +1172,7 @@ export function ScholiaStudio() {
       onToggleSidebar={() => setIsNotesSidebarOpen(false)}
       isOpen={isNotesSidebarOpen}
       email={principal?.email ?? null}
+      account={account}
       onSignOut={() => void handleSignOut()}
     />
   );
@@ -1167,6 +1205,23 @@ export function ScholiaStudio() {
       onOpenReader={openReader}
     />
   );
+
+  if (!activeNote) {
+    return (
+      <main className="h-[calc(100dvh-var(--site-footer-h))] w-full p-0">
+        <div className="flex h-full w-full overflow-hidden bg-surface">
+          {isDesktopLayout ? notesSidebar(false) : null}
+          <EmptyStudio
+            showAccountLinks={!isDesktopLayout}
+            onSignOut={() => void handleSignOut()}
+            isCreating={isCreatingNote}
+            error={notesError ?? firstNoteError}
+            onCreate={(templateId) => void handleCreateNote(templateId)}
+          />
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="h-[calc(100dvh-var(--site-footer-h))] w-full p-0">
@@ -1709,6 +1764,76 @@ function DeleteNoteModal({
  * filled in automatically, so this reads as a problem worth retrying rather
  * than an ordinary empty state.
  */
+/** No notes at all: a normal state, with a way forward rather than an error. */
+function EmptyStudio({
+  showAccountLinks,
+  onSignOut,
+  isCreating,
+  error,
+  onCreate,
+}: {
+  showAccountLinks: boolean;
+  onSignOut: () => void;
+  isCreating: boolean;
+  error: string | null;
+  onCreate: (templateId: string) => void;
+}) {
+  const starters = NOTE_TEMPLATES.filter((template) => template.id !== "blank").slice(0, 4);
+  return (
+    <section className="flex min-w-0 flex-1 items-center justify-center overflow-y-auto bg-paper px-5 py-10">
+      <div className="w-full max-w-lg">
+        <h1 className="text-3xl font-semibold tracking-tight text-ink">No notes yet</h1>
+        <p className="mt-3 text-[15px] leading-7 text-ink-2">
+          Start with a blank page, or with a template for a sermon or a study. Notes you write appear in the sidebar.
+        </p>
+        {error ? (
+          <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-3 py-2.5 text-sm leading-6 text-danger">
+            {error}
+          </p>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => onCreate("blank")}
+          disabled={isCreating}
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-rubric px-5 py-2.5 text-sm font-medium text-white transition hover:bg-rubric-2 disabled:bg-rubric/40"
+        >
+          <svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3">
+            <path d="M6 1v10M1 6h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+          {isCreating ? "Creating..." : "New note"}
+        </button>
+        <div className="mt-8 border-t border-line pt-5">
+          <p className="text-xs font-semibold text-ink-3">Or start from a template</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {starters.map((template) => (
+              <button
+                key={template.id}
+                type="button"
+                onClick={() => onCreate(template.id)}
+                disabled={isCreating}
+                className="rounded-xl border border-line bg-surface px-3.5 py-3 text-left transition hover:border-line-strong disabled:opacity-60"
+              >
+                <span className="block text-sm font-semibold text-ink">{template.title}</span>
+                <span className="mt-0.5 block text-xs leading-5 text-ink-3">{template.description}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {showAccountLinks ? (
+          <div className="mt-8 flex gap-4 border-t border-line pt-4 text-sm text-ink-3">
+            <Link href="/settings" className="hover:text-ink">
+              Settings
+            </Link>
+            <button type="button" onClick={onSignOut} className="hover:text-danger">
+              Sign out
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 function StudioUnavailable({
   message,
   isRetrying,

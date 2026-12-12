@@ -98,8 +98,8 @@ export async function fetchNotes(): Promise<LocalNote[]> {
   });
 }
 
-export async function createNote(seed: NewNoteSeed = {}): Promise<LocalNote> {
-  const payload: NotePayload = {
+function newNotePayload(seed: NewNoteSeed): NotePayload {
+  return {
     title: seed.title?.trim() || "Untitled Note",
     main_reference: "",
     content: seed.content ?? "",
@@ -107,6 +107,50 @@ export async function createNote(seed: NewNoteSeed = {}): Promise<LocalNote> {
     folder: seed.folder ?? "",
     tags: seed.tags ?? [],
   };
+}
+
+/**
+ * Creates the note a new account opens on, but only if the account has no
+ * notes. Returns null when it already has some: the server decides, under a
+ * lock, so this is safe to call twice.
+ */
+export async function createStarterNote(seed: NewNoteSeed): Promise<LocalNote | null> {
+  const response = await apiFetch<{ created: boolean; note: Note | null }>("/notes/starter", {
+    method: "POST",
+    body: JSON.stringify(newNotePayload(seed)),
+  });
+  return response.data?.created && response.data.note ? mapNoteToLocal(response.data.note) : null;
+}
+
+export type Profile = { displayName: string; email: string; createdAt: string };
+
+export async function fetchProfile(): Promise<Profile> {
+  const response = await apiFetch<{ display_name: string; email: string; created_at: string }>("/auth/profile");
+  return {
+    displayName: response.data?.display_name ?? "",
+    email: response.data?.email ?? "",
+    createdAt: response.data?.created_at ?? "",
+  };
+}
+
+export async function updateDisplayName(displayName: string): Promise<string> {
+  const response = await apiFetch<{ display_name: string }>("/auth/profile", {
+    method: "PUT",
+    body: JSON.stringify({ display_name: displayName }),
+  });
+  return response.data?.display_name ?? displayName;
+}
+
+/** Deletes the account and everything it owns. `confirm` repeats its email. */
+export async function deleteAccount(confirm: string): Promise<void> {
+  await apiFetch<{ deleted: boolean }>("/auth/account", {
+    method: "DELETE",
+    body: JSON.stringify({ confirm }),
+  });
+}
+
+export async function createNote(seed: NewNoteSeed = {}): Promise<LocalNote> {
+  const payload = newNotePayload(seed);
 
   const response = await apiFetch<Note>("/notes", {
     method: "POST",
