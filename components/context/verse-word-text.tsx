@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { segmentVerseByTokens } from "@/lib/gloss-alignment";
+import { segmentVerseByTags, segmentVerseByTokens } from "@/lib/gloss-alignment";
 import { buildLexiconMeaning, collectUsageGlosses } from "@/lib/lexicon-meaning";
 import type {
   LexiconDetailsState,
@@ -11,6 +11,7 @@ import type {
   NormalizedVerse,
 } from "@/lib/types";
 import { Skeleton } from "@/components/skeleton";
+import { DEFAULT_TRANSLATION } from "@/lib/bible";
 
 const CARD_WIDTH = 320;
 const VIEWPORT_MARGIN = 12;
@@ -81,8 +82,18 @@ function InteractiveVerseLinesComponent({
       else tokensByVerse.set(token.verseId, [token]);
     }
 
+    // The analysis glosses are the BSB's English, so only BSB text can be
+    // matched against them; other translations link through the tags the API
+    // sends, and a verse without tags is plain text rather than a guess.
     return new Map(
-      verses.map((verse) => [verse.id, segmentVerseByTokens(verse.text, tokensByVerse.get(verse.id) ?? [])]),
+      verses.map((verse) => {
+        const tokens = tokensByVerse.get(verse.id) ?? [];
+        const isBSB = !verse.translation || verse.translation === DEFAULT_TRANSLATION;
+        return [
+          verse.id,
+          isBSB ? segmentVerseByTokens(verse.text, tokens) : segmentVerseByTags(verse.text, verse.tags ?? [], tokens),
+        ];
+      }),
     );
   }, [analysis, entriesById, verses]);
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, ScholiaMark, Wordmark } from "@/components/auth/auth-ui";
 import { HeaderActions, LandingCta } from "@/components/landing/landing-cta";
+import { StudioPreview } from "@/components/landing/studio-preview";
 
 export const metadata: Metadata = {
   title: "Scholia - write sermons and Bible studies with Scripture beside you",
@@ -102,13 +103,13 @@ export default function LandingPage() {
       <section className="mx-auto w-full max-w-6xl px-5 pt-24 sm:px-8 lg:pt-28" aria-label="What Scholia looks like">
         <div className="relative">
           <MarginNote className="absolute -top-20 left-14 hidden rotate-[-3deg] md:flex" arrow="left">
-            every note, sorted by passage
+            a folder for every series
           </MarginNote>
           <MarginNote className="absolute -top-20 right-16 hidden rotate-[2deg] lg:flex" arrow="right">
-            tap a verse, the Greek is right here
+            hover a word: the Greek is right here
           </MarginNote>
           <div className="rounded-4xl bg-sunken p-2 sm:p-4">
-            <StudioShot />
+            <StudioPreview />
           </div>
         </div>
       </section>
@@ -483,95 +484,6 @@ function MarginNote({ children, className, arrow }: { children: React.ReactNode;
 }
 
 /** A still of the studio: notes by passage, the note, and the study panel. */
-function StudioShot() {
-  return (
-    <div aria-hidden="true" className="overflow-hidden rounded-3xl border border-line bg-surface text-left">
-      <div className="flex h-11 items-center gap-1.5 border-b border-line px-4">
-        <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-        <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-        <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-      </div>
-      <div className="grid md:grid-cols-[13rem_1fr] lg:grid-cols-[13rem_1fr_18rem]">
-        {/* Sidebar */}
-        <div className="hidden border-r border-line bg-paper p-3 text-sm md:block">
-          <div className="rounded-lg border border-line bg-surface px-3 py-1.5 text-ink-3">Search notes</div>
-          <div className="mt-3 flex gap-1 rounded-full bg-sunken p-0.5 text-xs">
-            <span className="flex-1 rounded-full py-1 text-center text-ink-2">Notes</span>
-            <span className="flex-1 rounded-full bg-surface py-1 text-center font-medium">By passage</span>
-          </div>
-          {PASSAGE_GROUPS.map(([passage, notes]) => (
-            <div key={passage} className="mt-4">
-              <p className="px-2 text-xs text-ink-3">{passage}</p>
-              {notes.map((note) => (
-                <p
-                  key={note}
-                  className={`mt-1 truncate rounded-lg px-2 py-1.5 ${note === "Remain in Me" ? "bg-rubric-soft font-medium text-ink" : "text-ink-2"}`}
-                >
-                  {note}
-                </p>
-              ))}
-            </div>
-          ))}
-        </div>
-
-        {/* Note */}
-        <div className="px-6 py-8 sm:px-10 sm:py-10">
-          <p className="text-xs text-ink-3">Sermons · John</p>
-          <p className="mt-1 text-[1.75rem] font-semibold leading-tight tracking-[-0.03em]">Remain in Me</p>
-          <div className="mt-2 flex gap-1.5 text-xs text-ink-2">
-            <span className="rounded-full bg-sunken px-2 py-0.5">abiding</span>
-            <span className="rounded-full bg-sunken px-2 py-0.5">fruit</span>
-          </div>
-          <p className="mt-6 text-[15px] leading-7 text-ink-2">
-            Jesus does not say <em>try harder</em>. In <span className="hl">John 15:5</span> the fruit comes from staying
-            connected to the vine:
-          </p>
-          <Quote label="John 15:5" className="mt-4">
-            I am the vine and you are the branches. The one who remains in Me, and I in him, will bear much fruit. For
-            apart from Me you can do nothing.
-          </Quote>
-          <div className="mt-4 flex gap-3 rounded-xl bg-ok-soft px-4 py-3 text-[15px] leading-6 text-ink">
-            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#cfe3cf] text-xs font-bold text-ok">
-              →
-            </span>
-            This week: ten minutes in John 15 each morning, before the phone.
-          </div>
-        </div>
-
-        {/* Study panel */}
-        <div className="hidden border-l border-line bg-paper p-5 lg:block">
-          <div className="flex items-center justify-between">
-            <p className="text-lg font-semibold tracking-tight">John 15:5</p>
-            <span className="rounded-full border border-line-strong bg-surface px-2 py-0.5 text-xs">BSB</span>
-          </div>
-          <div className="mt-3 flex gap-1 text-xs">
-            {["Words", "People", "Places", "History"].map((tab, tabIndex) => (
-              <span
-                key={tab}
-                className={`whitespace-nowrap rounded-full px-2.5 py-1 ${tabIndex === 0 ? "bg-ink text-paper" : "text-ink-2"}`}
-              >
-                {tab}
-              </span>
-            ))}
-          </div>
-          <p className="mt-4 font-serif text-[15px] leading-7 text-ink-2">
-            The one who <span className="rounded bg-rubric-tint px-0.5 text-ink">remains</span> in Me, and I in him…
-          </p>
-          <div className="mt-4 rounded-2xl border border-line bg-surface p-4">
-            <p className="flex items-baseline gap-2">
-              <span className="font-serif text-2xl">μένων</span>
-              <span className="text-xs text-ink-3">G3306</span>
-            </p>
-            <p className="mt-0.5 text-xs text-ink-3">Verb · present active participle</p>
-            <p className="mt-2 text-sm">to remain, to abide, to stay</p>
-            <p className="mt-3 inline-flex rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-medium text-ok">matches usage</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /** A published note on a phone, with a verse opened from the prose. */
 function PublishedShot() {
   return (

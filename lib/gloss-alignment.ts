@@ -19,7 +19,7 @@
  * into the Greek/Hebrew order instead of into noise.
  */
 
-import type { NormalizedAnalysisToken, NormalizedVerse } from "@/lib/types";
+import type { NormalizedAnalysisToken, NormalizedVerse, VerseWordTag } from "@/lib/types";
 
 /**
  * Ignored when choosing which word of a gloss to match on. A gloss made only of
@@ -304,4 +304,54 @@ export function segmentVerseByTokens(text: string, tokens: NormalizedAnalysisTok
   }
 
   return segments;
+}
+
+/**
+ * Splits a non-BSB verse into segments from the word tags the API sends, each
+ * tagged word linked to the analysis token with its Strong's number. A number
+ * the original uses twice is handed out in order, so "demeure ... demeure"
+ * opens both occurrences; once they run out, the first is reused.
+ *
+ * Tags whose number has no token here (the lexicon knows nothing of it) stay
+ * plain text. Joining every segment's text gives back the verse unchanged.
+ */
+export function segmentVerseByTags(
+  text: string,
+  tags: VerseWordTag[],
+  tokens: NormalizedAnalysisToken[],
+): VerseSegment[] {
+  const byStrongs = new Map<string, NormalizedAnalysisToken[]>();
+  for (const token of tokens) {
+    const key = strongsKey(token.strongsId);
+    if (!key) continue;
+    const existing = byStrongs.get(key);
+    if (existing) existing.push(token);
+    else byStrongs.set(key, [token]);
+  }
+
+  const handedOut = new Map<string, number>();
+  const segments: VerseSegment[] = [];
+  let cursor = 0;
+
+  for (const tag of tags) {
+    const candidates = byStrongs.get(strongsKey(tag.strongsId));
+    if (!candidates || tag.start < cursor || tag.end > text.length) continue;
+
+    const used = handedOut.get(strongsKey(tag.strongsId)) ?? 0;
+    handedOut.set(strongsKey(tag.strongsId), used + 1);
+    const token = candidates[used] ?? candidates[0];
+
+    if (tag.start > cursor) segments.push({ text: text.slice(cursor, tag.start), token: null });
+    segments.push({ text: text.slice(tag.start, tag.end), token });
+    cursor = tag.end;
+  }
+
+  if (cursor < text.length) segments.push({ text: text.slice(cursor), token: null });
+  return segments;
+}
+
+/** "G0288", "g288" and "G288" are the same number. */
+function strongsKey(id: string): string {
+  const match = /^([GH])0*(\d+)/i.exec(id.trim());
+  return match ? `${match[1].toUpperCase()}${match[2]}` : "";
 }

@@ -7,7 +7,7 @@
  * plain verse and chapter endpoints.
  */
 import { apiFetch } from "@/lib/api";
-import { asNumber, asString, isRecord } from "@/lib/context-normalize";
+import { asNumber, asString, isRecord, normalizeVerseTags } from "@/lib/context-normalize";
 import { getBookName } from "@/lib/reference";
 import type { ChapterText, NormalizedVerse, Passage, Translation } from "@/lib/types";
 
@@ -77,6 +77,7 @@ function toVerse(value: unknown, translation: string): NormalizedVerse | null {
     chapter: asNumber(value.chapter),
     verse: asNumber(value.verse),
     text,
+    tags: normalizeVerseTags(value.tags, text),
   };
 }
 

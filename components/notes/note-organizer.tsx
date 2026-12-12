@@ -9,42 +9,23 @@ export function normalizeTag(value: string): string {
 }
 
 /**
- * The note's folder (a sermon series, a book study...) and its tags, edited in
- * place under the title. Changes go through `onChange` and save with the note.
+ * The note's tags, edited in place under the title. Changes go through
+ * `onChange` and save with the note. The folder has its own picker above the
+ * title.
  */
 export function NoteOrganizer({
-  folder,
   tags,
-  folderSuggestions,
   tagSuggestions,
   editable,
   onChange,
 }: {
-  folder: string;
   tags: string[];
-  folderSuggestions: string[];
   tagSuggestions: string[];
   editable: boolean;
-  onChange: (patch: { folder?: string; tags?: string[] }) => void;
+  onChange: (patch: { tags?: string[] }) => void;
 }) {
-  const folderListId = useId();
   const tagListId = useId();
-  const [folderDraft, setFolderDraft] = useState(folder);
-  const [previousFolder, setPreviousFolder] = useState(folder);
   const [tagDraft, setTagDraft] = useState("");
-
-  // Follow the note when it changes underneath (another note opened, a
-  // collaborator's edit) without fighting the person typing.
-  if (folder !== previousFolder) {
-    setPreviousFolder(folder);
-    setFolderDraft(folder);
-  }
-
-  const commitFolder = () => {
-    const next = folderDraft.trim().slice(0, 80);
-    if (next !== folder) onChange({ folder: next });
-    else setFolderDraft(folder);
-  };
 
   const addTag = (raw: string) => {
     const tag = normalizeTag(raw);
@@ -56,14 +37,9 @@ export function NoteOrganizer({
   const removeTag = (tag: string) => onChange({ tags: tags.filter((current) => current !== tag) });
 
   if (!editable) {
-    if (!folder && tags.length === 0) return null;
+    if (tags.length === 0) return null;
     return (
       <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
-        {folder ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1">
-            <FolderGlyph /> {folder}
-          </span>
-        ) : null}
         {tags.map((tag) => (
           <span key={tag} className="rounded-full bg-sunken px-2.5 py-1 text-ink-2">
             #{tag}
@@ -75,35 +51,6 @@ export function NoteOrganizer({
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-      <label className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-ink-3 focus-within:border-ink">
-        <FolderGlyph />
-        <span className="sr-only">Folder or series</span>
-        <input
-          list={folderListId}
-          value={folderDraft}
-          onChange={(event) => setFolderDraft(event.target.value)}
-          onBlur={commitFolder}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              (event.target as HTMLInputElement).blur();
-            }
-            if (event.key === "Escape") {
-              setFolderDraft(folder);
-              (event.target as HTMLInputElement).blur();
-            }
-          }}
-          placeholder="Add to folder or series"
-          className="w-40 bg-transparent text-ink outline-none placeholder:text-ink-3"
-          maxLength={80}
-        />
-        <datalist id={folderListId}>
-          {folderSuggestions.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-      </label>
-
       {tags.map((tag) => (
         <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-sunken py-1 pl-2.5 pr-1 text-ink-2">
           #{tag}
@@ -154,13 +101,5 @@ export function NoteOrganizer({
         </label>
       ) : null}
     </div>
-  );
-}
-
-function FolderGlyph() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" className="h-3.5 w-3.5 shrink-0">
-      <path strokeLinejoin="round" d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6l1.4 1.5h5A1.5 1.5 0 0 1 14 6v5.5A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5z" />
-    </svg>
   );
 }

@@ -142,6 +142,20 @@ export async function updateNote(note: LocalNote): Promise<LocalNote> {
   return mapNoteToLocal(response.data);
 }
 
+/**
+ * Puts notes in a folder ("" for none). Only the folder changes, so this is
+ * safe on notes open elsewhere, unlike a full update. Returns how many moved:
+ * notes the caller does not own are skipped.
+ */
+export async function moveNotes(noteIds: number[], folder: string): Promise<number> {
+  if (noteIds.length === 0) return 0;
+  const response = await apiFetch<{ folder: string; moved: number }>("/notes/move", {
+    method: "POST",
+    body: JSON.stringify({ note_ids: noteIds, folder }),
+  });
+  return response.data?.moved ?? 0;
+}
+
 export async function deleteNote(noteId: number): Promise<void> {
   await apiFetch<null>(`/notes/${noteId}`, {
     method: "DELETE",

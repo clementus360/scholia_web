@@ -25,6 +25,7 @@ import type {
   NormalizedSetting,
   NormalizedVerse,
   NormalizedVerseContext,
+  VerseWordTag,
   NormalizedWorld,
   NormalizedWorldEvent,
   NormalizedWorldRuler,
@@ -957,8 +958,32 @@ function normalizeVerse(value: unknown, index: number): NormalizedVerse | null {
     chapter: asNumber(value.chapter),
     verse: asNumber(value.verse),
     text,
+    tags: normalizeVerseTags(value.tags, text),
   };
 }
+
+/**
+ * A non-BSB verse's word tags, checked against its text: a tag that does not
+ * fall inside the text, or overlaps the one before it, is dropped rather than
+ * trusted to render.
+ */
+export function normalizeVerseTags(value: unknown, text: string): VerseWordTag[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const tags: VerseWordTag[] = [];
+  let lastEnd = 0;
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    const start = asNumber(item.start);
+    const end = asNumber(item.end);
+    const strongsId = asString(pick(item, "strongs", "strongs_id", "strongsId"));
+    if (!strongsId || !Number.isInteger(start) || !Number.isInteger(end)) continue;
+    if (start < lastEnd || end <= start || end > text.length) continue;
+    tags.push({ start, end, strongsId });
+    lastEnd = end;
+  }
+  return tags;
+}
+
 
 // ---------------------------------------------------------------------------
 // Entry point

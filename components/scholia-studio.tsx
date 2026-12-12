@@ -41,9 +41,12 @@ import {
   leaveNote,
   fetchSharing,
   publicNoteUrl,
+  moveNotes,
   roleAtLeast,
   updateNote,
 } from "@/lib/scholia";
+import { useStoredFolders } from "@/lib/folders";
+import { FolderPicker } from "@/components/notes/folder-picker";
 import type {
   ContextTabKey,
   LexiconDetailsState,
@@ -154,6 +157,9 @@ export function ScholiaStudio() {
   const [hasLoadedNotes, setHasLoadedNotes] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  // The note's verse list is reference, not something read every time: it
+  // starts folded away, and opens on request.
+  const [isLinkedVersesOpen, setIsLinkedVersesOpen] = useState(false);
   const [commentDraft, setCommentDraft] = useState<CommentDraft | null>(null);
   const [activeCommentBlockId, setActiveCommentBlockId] = useState<string | null>(null);
   const [blockIds, setBlockIds] = useState<string[]>([]);
@@ -694,7 +700,7 @@ export function ScholiaStudio() {
     router.replace("/sign-in");
   };
 
-  const handleCreateNote = async (templateId = "blank") => {
+  const handleCreateNote = async (templateId = "blank", folder = "") => {
     // Without this guard an impatient double-click creates two blank notes.
     if (isCreatingNote) {
       return;
@@ -704,9 +710,6 @@ export function ScholiaStudio() {
     setIsCreatingNote(true);
 
     const template = findTemplate(templateId);
-    // A new note lands in the folder of the note being worked on, so a sermon
-    // series grows in one place.
-    const folder = activeNote?.role === "owner" ? activeNote.folder : "";
 
     try {
       void persistActiveNote();
@@ -963,15 +966,53 @@ export function ScholiaStudio() {
     else setIsNotesSidebarOpen(false);
   };
 
-  const handleOrganize = (patch: { folder?: string; tags?: string[] }) => {
+  const handleOrganize = (patch: { tags?: string[] }) => {
     handleUpdateActiveNote(patch);
   };
 
-  const folderSuggestions = useMemo(
+  // Folders: the ones the user's notes are in, plus empty ones made in this
+  // browser (the server only knows a folder once a note is in it).
+  const [storedFolders, saveStoredFolders] = useStoredFolders(userId || null);
+  const folders = useMemo(
     () =>
-      Array.from(new Set(notes.filter((note) => note.role === "owner" && note.folder).map((note) => note.folder))).sort(),
-    [notes],
+      Array.from(
+        new Set([...storedFolders, ...notes.filter((note) => note.role === "owner" && note.folder).map((note) => note.folder)]),
+      ).sort((left, right) => left.localeCompare(right, undefined, { sensitivity: "base" })),
+    [notes, storedFolders],
   );
+
+  /** Moves notes (folder only, never content) and shows it at once. */
+  const handleMoveNotes = async (noteIds: number[], folder: string) => {
+    const ids = new Set(noteIds);
+    const previous = new Map(notes.filter((note) => ids.has(note.id)).map((note) => [note.id, note.folder]));
+    if (previous.size === 0) return;
+    setNotes((current) => current.map((note) => (ids.has(note.id) ? { ...note, folder } : note)));
+    try {
+      await moveNotes([...ids], folder);
+    } catch (error) {
+      setNotes((current) =>
+        current.map((note) => (previous.has(note.id) ? { ...note, folder: previous.get(note.id) ?? "" } : note)),
+      );
+      setNotesError(error instanceof Error ? `Could not move the note: ${error.message}` : "Could not move the note.");
+    }
+  };
+
+  const ownNoteIdsIn = (folder: string) =>
+    notes.filter((note) => note.role === "owner" && note.folder === folder).map((note) => note.id);
+
+  const handleCreateFolder = (name: string) => {
+    if (!folders.includes(name)) saveStoredFolders([...storedFolders, name]);
+  };
+
+  const handleRenameFolder = (from: string, to: string) => {
+    saveStoredFolders(storedFolders.map((name) => (name === from ? to : name)));
+    void handleMoveNotes(ownNoteIdsIn(from), to);
+  };
+
+  const handleRemoveFolder = (name: string) => {
+    saveStoredFolders(storedFolders.filter((folder) => folder !== name));
+    void handleMoveNotes(ownNoteIdsIn(name), "");
+  };
   const tagSuggestions = useMemo(() => Array.from(new Set(notes.flatMap((note) => note.tags))).sort(), [notes]);
 
   // A published note's exports point readers at its page. The token is only
@@ -1073,6 +1114,11 @@ export function ScholiaStudio() {
   const notesSidebar = (mobile: boolean) => (
     <NotesSidebar
       notes={notes}
+      folders={folders}
+      onCreateFolder={handleCreateFolder}
+      onRenameFolder={handleRenameFolder}
+      onRemoveFolder={handleRemoveFolder}
+      onMoveNote={(noteId, folder) => void handleMoveNotes([noteId], folder)}
       activeNoteId={currentNote.id}
       selectedVerseId={selectedVerseId}
       onSelectNote={(noteId) => {
@@ -1081,8 +1127,8 @@ export function ScholiaStudio() {
         if (mobile) setIsNotesSidebarOpen(false);
       }}
       onSelectPassage={handleSelectPassage}
-      onCreateNote={(templateId) => {
-        void handleCreateNote(templateId);
+      onCreateNote={(templateId, folder) => {
+        void handleCreateNote(templateId, folder);
         if (mobile) setIsNotesSidebarOpen(false);
       }}
       isCreatingNote={isCreatingNote}
@@ -1161,11 +1207,18 @@ export function ScholiaStudio() {
 
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 lg:pb-5">
             <div className="w-full">
-              {isDesktopLayout ? (
-                <p className="text-xs font-medium text-ink-3">
-                  {activeNote.folder || "Scholia Notes"}
-                </p>
-              ) : null}
+              {isOwner ? (
+                <FolderPicker
+                  folder={activeNote.folder}
+                  folders={folders}
+                  onMove={(folder) => {
+                    if (!folders.includes(folder)) handleCreateFolder(folder);
+                    void handleMoveNotes([activeNote.id], folder);
+                  }}
+                />
+              ) : (
+                <p className="text-xs font-medium text-ink-3">Shared note</p>
+              )}
               <div className="mt-1 flex flex-wrap items-center justify-between gap-3 lg:mt-2">
                 <input
                   aria-label="Note title"
@@ -1267,9 +1320,7 @@ export function ScholiaStudio() {
               </div>
               {isOwner || canEdit ? (
                 <NoteOrganizer
-                  folder={activeNote.folder}
                   tags={activeNote.tags}
-                  folderSuggestions={folderSuggestions}
                   tagSuggestions={tagSuggestions}
                   editable={canEdit}
                   onChange={handleOrganize}
@@ -1280,9 +1331,7 @@ export function ScholiaStudio() {
                     Shared with you{activeNote.ownerName ? ` by ${activeNote.ownerName}` : ""}.
                   </p>
                   <NoteOrganizer
-                    folder={activeNote.folder}
                     tags={activeNote.tags}
-                    folderSuggestions={[]}
                     tagSuggestions={[]}
                     editable={false}
                     onChange={handleOrganize}
@@ -1340,32 +1389,55 @@ export function ScholiaStudio() {
             ) : null}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink-2">
-            <span className="font-medium text-ink">Linked verses</span>
-            {activeNote.verseIds.length > 0 ? (
-              activeNote.verseIds.map((verseId) => {
-                const selected = verseId === selectedVerseId;
+          <div className="mt-4 rounded-2xl border border-line bg-surface text-sm text-ink-2">
+            <button
+              type="button"
+              onClick={() => setIsLinkedVersesOpen((open) => !open)}
+              aria-expanded={isLinkedVersesOpen}
+              aria-controls="linked-verses"
+              className="flex w-full items-center gap-2 rounded-2xl px-4 py-3 text-left transition hover:bg-paper"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                className={`h-3.5 w-3.5 shrink-0 text-ink-3 transition-transform ${isLinkedVersesOpen ? "rotate-90" : ""}`}
+              >
+                <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="font-medium text-ink">Linked verses</span>
+              <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-ink-2">
+                {activeNote.verseIds.length}
+              </span>
+            </button>
 
-                return (
-                  <button
-                    key={verseId}
-                    type="button"
-                    onClick={() => handleSelectVerse(verseId)}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition ${selected
-                      ? "bg-ink text-white"
-                      : "bg-sunken text-ink hover:bg-line"
-                      }`}
-                  >
-                    {formatReferenceLabel(verseId)}
-                  </button>
-                );
-              })
-            ) : (
-              <span className="text-ink-3">No verses added yet.</span>
-            )}
-            {verseError ? (
-              <p className="w-full text-sm text-danger">{verseError}</p>
+            {isLinkedVersesOpen ? (
+              <div id="linked-verses" className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3">
+                {activeNote.verseIds.length > 0 ? (
+                  activeNote.verseIds.map((verseId) => {
+                    const selected = verseId === selectedVerseId;
+
+                    return (
+                      <button
+                        key={verseId}
+                        type="button"
+                        onClick={() => handleSelectVerse(verseId)}
+                        className={`rounded-full px-3 py-1 text-xs font-medium transition ${selected
+                          ? "bg-ink text-white"
+                          : "bg-sunken text-ink hover:bg-line"
+                          }`}
+                      >
+                        {formatReferenceLabel(verseId)}
+                      </button>
+                    );
+                  })
+                ) : (
+                  <span className="text-ink-3">No verses added yet.</span>
+                )}
+              </div>
             ) : null}
+
+            {/* A save problem with the verses shows even while folded. */}
+            {verseError ? <p className="border-t border-line px-4 py-3 text-sm text-danger">{verseError}</p> : null}
           </div>
 
           {!isDesktopLayout && selectedReferenceLabel ? (
@@ -1840,19 +1912,16 @@ function ContextRail({
                 <p className="text-sm text-danger">{translationError}</p>
               ) : translatedVerses ? (
                 <>
-                  <p>
-                    {translatedVerses.map((verse) => (
-                      <span key={verse.id}>
-                        {translatedVerses.length > 1 ? (
-                          <sup className="mr-0.5 text-[10px] font-semibold text-ink">{verse.verse}</sup>
-                        ) : null}
-                        {verse.text}{" "}
-                      </span>
-                    ))}
-                  </p>
+                  <InteractiveVerseLines
+                    verses={translatedVerses}
+                    analysis={verseContext?.analysis ?? []}
+                    lexicon={verseContext?.lexicon ?? []}
+                    lexiconDetails={lexiconDetails}
+                    onOpenEntry={onOpenLexiconEntry}
+                  />
                   <p className="mt-2 text-[11px] leading-4 text-ink-3">
-                    {translation}. Word study below follows the Berean Standard Bible, which the Hebrew and Greek are
-                    aligned to.
+                    {translation}. Dotted words open the Hebrew or Greek behind them; the word list below follows the
+                    Berean Standard Bible.
                   </p>
                 </>
               ) : (

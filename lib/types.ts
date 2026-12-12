@@ -105,6 +105,16 @@ export type GeoPoint = {
   longitude: number;
 };
 
+/**
+ * A word of a non-BSB translation linked to an original Greek or Hebrew word
+ * of the verse. `start`/`end` index `text` (UTF-16, as JavaScript strings do).
+ */
+export type VerseWordTag = {
+  start: number;
+  end: number;
+  strongsId: string;
+};
+
 export type NormalizedVerse = {
   id: string;
   translation: string;
@@ -112,6 +122,11 @@ export type NormalizedVerse = {
   chapter: number;
   verse: number;
   text: string;
+  /**
+   * Only on non-BSB translations, from the API: which words link to the
+   * original. BSB text is linked through the analysis glosses instead.
+   */
+  tags?: VerseWordTag[];
 };
 
 export type NormalizedLocation = {

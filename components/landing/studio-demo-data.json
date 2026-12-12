@@ -1,0 +1,405 @@
+{
+"verses": [
+{
+"id": "JHN.15.5",
+"translation": "BSB",
+"book": "John",
+"chapter": 15,
+"verse": 5,
+"text": "I am the vine and you are the branches. The one who remains in Me, and I in him, will bear much fruit. For apart from Me you can do nothing. "
+}
+],
+"analysis": [
+{
+"verse_id": "JHN.15.5",
+"word_order": 1,
+"surface_word": "ἐγώ (egō)",
+"english_gloss": "I myself",
+"strongs_id": "G1473",
+"morph_code": "P-1NS",
+"morphology": {
+"short_def": "\tPersonal pronoun 1st Nominative Singular "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 2,
+"surface_word": "εἰμι (eimi)",
+"english_gloss": "am",
+"strongs_id": "G1510",
+"morph_code": "V-PAI-1S",
+"morphology": {
+"short_def": "\tVerb Present Active Indicative 1st Singular "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 3,
+"surface_word": "ἡ (hē)",
+"english_gloss": "the",
+"strongs_id": "G3588",
+"morph_code": "T-NSF",
+"morphology": {
+"short_def": "\tDefinite article Nominative Singular Feminine "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 4,
+"surface_word": "ἄμπελος, (ampelos)",
+"english_gloss": "vine,",
+"strongs_id": "G0288",
+"morph_code": "N-NSF",
+"morphology": {
+"short_def": "\tNoun Nominative Singular Feminine "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 5,
+"surface_word": "ὑμεῖς (humeis)",
+"english_gloss": "you [are]",
+"strongs_id": "G4771",
+"morph_code": "P-2NP",
+"morphology": {
+"short_def": "\tPersonal pronoun 2nd Nominative Plural "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 6,
+"surface_word": "τὰ (ta)",
+"english_gloss": "the",
+"strongs_id": "G3588",
+"morph_code": "T-NPN",
+"morphology": {
+"short_def": "\tDefinite article Nominative Plural Neuter "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 7,
+"surface_word": "κλήματα. (klēmata)",
+"english_gloss": "branches.",
+"strongs_id": "G2814",
+"morph_code": "N-NPN",
+"morphology": {
+"short_def": "\tNoun Nominative Plural Neuter "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 8,
+"surface_word": "ὁ (ho)",
+"english_gloss": "The [one]",
+"strongs_id": "G3588",
+"morph_code": "T-NSM",
+"morphology": {
+"short_def": "\tDefinite article Nominative Singular Masculine "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 9,
+"surface_word": "μένων (menōn)",
+"english_gloss": "abiding",
+"strongs_id": "G3306",
+"morph_code": "V-PAP-NSM",
+"morphology": {
+"short_def": "\tVerb Present Active Participle Nominative Singular Masculine "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 10,
+"surface_word": "ἐν (en)",
+"english_gloss": "in",
+"strongs_id": "G1722",
+"morph_code": "PREP",
+"morphology": {
+"short_def": "\tPreposition "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 11,
+"surface_word": "ἐμοὶ (emoi)",
+"english_gloss": "Me myself",
+"strongs_id": "G1473",
+"morph_code": "P-1DS",
+"morphology": {
+"short_def": "\tPersonal pronoun 1st Dative Singular "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 12,
+"surface_word": "κἀγὼ (kagō)",
+"english_gloss": "and I myself",
+"strongs_id": "G1473",
+"morph_code": "P-1NS + G2532",
+"morphology": {
+"short_def": ""
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 13,
+"surface_word": "ἐν (en)",
+"english_gloss": "in",
+"strongs_id": "G1722",
+"morph_code": "PREP",
+"morphology": {
+"short_def": "\tPreposition "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 14,
+"surface_word": "αὐτῷ, (autō)",
+"english_gloss": "him,",
+"strongs_id": "G0846",
+"morph_code": "P-DSM",
+"morphology": {
+"short_def": "\tPersonal pronoun Dative Singular Masculine "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 15,
+"surface_word": "οὗτος (houtos)",
+"english_gloss": "he",
+"strongs_id": "G3778",
+"morph_code": "D-NSM",
+"morphology": {
+"short_def": "\tDemonstrative pronoun Nominative Singular Masculine "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 16,
+"surface_word": "φέρει (pherei)",
+"english_gloss": "bears",
+"strongs_id": "G5342",
+"morph_code": "V-PAI-3S",
+"morphology": {
+"short_def": "\tVerb Present Active Indicative 3rd Singular "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 17,
+"surface_word": "καρπὸν (karpon)",
+"english_gloss": "fruit",
+"strongs_id": "G2590",
+"morph_code": "N-ASM",
+"morphology": {
+"short_def": "\tNoun Accusative Singular Masculine "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 18,
+"surface_word": "πολύν· (polun)",
+"english_gloss": "much;",
+"strongs_id": "G4183",
+"morph_code": "A-ASM",
+"morphology": {
+"short_def": "\tAdjective Accusative Singular Masculine "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 19,
+"surface_word": "ὅτι (hoti)",
+"english_gloss": "For",
+"strongs_id": "G3754",
+"morph_code": "CONJ",
+"morphology": {
+"short_def": "\tConjunction "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 20,
+"surface_word": "χωρὶς (chōris)",
+"english_gloss": "apart from",
+"strongs_id": "G5565",
+"morph_code": "PREP",
+"morphology": {
+"short_def": "\tPreposition "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 21,
+"surface_word": "ἐμοῦ (emou)",
+"english_gloss": "Me",
+"strongs_id": "G1473",
+"morph_code": "S-1SGSN",
+"morphology": {
+"short_def": "\tPossessive pronoun 1st Person Genitive Singular Neuter "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 22,
+"surface_word": "οὐ (ou)",
+"english_gloss": "not",
+"strongs_id": "G3756",
+"morph_code": "PRT-N",
+"morphology": {
+"short_def": "\tNegative Particle Negative Negative"
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 23,
+"surface_word": "δύνασθε (dunasthe)",
+"english_gloss": "you are able",
+"strongs_id": "G1410",
+"morph_code": "V-PNI-2P",
+"morphology": {
+"short_def": "\tVerb Present Middle or Passive Deponent Indicative 2nd Plural "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 24,
+"surface_word": "ποιεῖν (poiein)",
+"english_gloss": "to do",
+"strongs_id": "G4160",
+"morph_code": "V-PAN",
+"morphology": {
+"short_def": "\tVerb Present Active Infinitive "
+}
+},
+{
+"verse_id": "JHN.15.5",
+"word_order": 25,
+"surface_word": "οὐδέν. (ouden)",
+"english_gloss": "no [thing].",
+"strongs_id": "G3762",
+"morph_code": "A-ASN",
+"morphology": {
+"short_def": "\tAdjective Accusative Singular Neuter "
+}
+}
+],
+"lexicon": [
+{
+"strongs_id": "G0288",
+"word": "ἄμπελος",
+"transliteration": "ampelos",
+"definition": "ἄμπελος, -ου, ἡ [in LXX for גֶּפֶן ;] vine: Mat.26:29 , Mrk.14:25 , Luk.22:18 Jas.3:12 ; figuratively, of Christ, Jhn.15:1, 4-5 ; of his enemies (on the usage here, see MM, VGT, see word): Rev.14:18-19. † (AS)"
+},
+{
+"strongs_id": "G0846",
+"word": "αὐτός",
+"transliteration": "autos",
+"definition": "αὐτός, -ή, -ό, determinative pron., in late Gk. much more frequently than in cl. (WM, 178f.; Jannaris, HGG, §1399). __1. Emphatic (so always in nom. exc. when preceded by the art., see infr., iii); __(1) self (ipse), expressing opposition, distinction, exclusion, etc., αὐ. ἐκχυθήσεται, Luk.5:37; αὐ. ἐγινώσκεν, Jhn.2:25; αὐ.ὑμεῖς, Jhn.3:28; καὶ αὐ. ἐγώ, Rom.15:14; αὐ. Ἰησοῦς, Jhn.2:24; αὐ. καὶ οἱ μετ᾽ αὐτοῦ, Mrk.2:25;"
+},
+{
+"strongs_id": "G1410",
+"word": "δύναμαι",
+"transliteration": "dunamai",
+"definition": "δύναμαι, depon., [in LXX chiefly for יָכֹל ;] to be able, have power, whether by personal ability, permission, or opportunity: with inf. (M, Pr., 205; WM, §44, 3) pres., Mat.6:24 , Mrk.2:7 , Jhn.3:2 , 1Co.10:21 , al.; with inf. aor., Mat.3:9 , Mrk.1:45 , Jhn.3:3 , 4 Rom.8:39 , al.; with accusative, to be able to do something: Mrk.9:22 , Luk.12:26; 2Co.13:8 ; absol., to be able, capable, powerful: 1Co.3:2 10:13 . (AS)"
+},
+{
+"strongs_id": "G1473",
+"word": "ἐγώ",
+"transliteration": "egō",
+"definition": "ἐγώ, genitive, etc., ἐμοῦ, ἐμοί, ἐμέ (enclitic μου, μοι, με), pl. ἡμεῖς, -ῶν, -ῖν, -ᾶς, of person(s) pron. I. __(a) The nom. is usually emphatic, when expressed as subjc, as in Mat.3:11 , Mrk.1:8 , Luk.3:16 , al. But often there is no apparent emphasis, as Mat.10:16 , Jhn.10:17 ; ἰδοὺ ἐ. (= Heb. הִנֵּנִי, cf. 1Ki.3:8 ), Act.9:10 ; ἐ. (like Heb. אֲנִי), I am, Jhn.1:23 (LXX), Act.7:32 (LXX). __(b) The enclitic forms (s"
+},
+{
+"strongs_id": "G1510",
+"word": "εἰμί",
+"transliteration": "eimi",
+"definition": "εἰμί, with various uses and significations, like the English verb to be. __I. As substantive verb. __1. Of persons and things, to be, exist: Act.17:28 , Jhn.1:1, 8:58, 17:5 , al; ὁ ὢν καὶ ὁ ἦν (for past ptcp.), Rev.1:4, 8, 4:8, 11:17, 16:5 (see Swete, Ap., 5; M, Pr., 228); τὰ (μὴ) ὄντα, Rom.4:17 , 1Co.1:28 . __2. Of times, events, etc., to be, happen, take place: Mat.24:3 , Mrk.14:2, 15:42 , Luk.21:23 , Jhn.4:6, 23, "
+},
+{
+"strongs_id": "G1722",
+"word": "ἐν",
+"transliteration": "en",
+"definition": "ἐν, prep, (the most frequently of all in NT), with dative (= Heb. בְּ, Lat. in, with abl.). __I. Of place, with dative of thing(s), of person(s), in, within, on, at, by, among: ἐν τ. πόλει, Luk.7:37; τ. οφθαλμῷ, Mat.7:3; τ. κοιλίᾳ, Mat.12:40; τ. ὄρει, 2Pe.1:18; τ. θρόνῳ, Rev.3:21; τ. δεξιᾷ τ. θεοῦ, Rom.8:34; ἐν ἡμῖν Abbott-Smith has ὑμῖν., Luk.1:1; of books, ἐν τ. βιβλίῳ, Gal.3:10; τ. νόμῳ, Mat.12:5 , al.; ἐν τοῖς τ."
+},
+{
+"strongs_id": "G2590",
+"word": "καρπός",
+"transliteration": "karpos",
+"definition": "καρπός, -οῦ, ὁ [in LXX chiefly for פְּרִי ;] fruit: of trees, Mat.12:33 21:19 , Mrk.11:14 , Luk.6:44 13:6-7 ; of vines, Mat.21:34 , Mrk.12:2 , Luk.20:10 , 1Co.9:7 ; of fields, Mrk.4:29 , Luk.12:17 , 2Ti.2:6 , Jas.5:7 ; βλαστάνειν, Jas.5:18; ποιεῖν (cf. Heb. פְּרִי עָשָׂה), Mat.3:10 7:17-19 13:26 , Luk.3:9 6:43 8:8 13:9 , Rev.22:2 ; διδόναι, Mat.13:8 , Mrk.4:7-8 ; φέρειν, Mat.7:18 , Jhn.12:24 15:2, 4-5 15:8, 16 ; ἀποδ"
+},
+{
+"strongs_id": "G2814",
+"word": "κλῆμα",
+"transliteration": "klēma",
+"definition": "κλῆμα, -τος, τό (κλάω), [in LXX chiefly for זְמוֹרָה, דָּלִיָּה, Eze.15:2 17:6-7 , al. ;] a vine-twig, vine-branch: Jhn.15:2, 4-6 .† (AS)"
+},
+{
+"strongs_id": "G3306",
+"word": "μένω",
+"transliteration": "menō",
+"definition": "μένω, [in LXX for קוּם ,עמד, etc. ;] to stay, abide, remain. __1. Intrans.; __(i) of place: before ἐν, Luk.8:27 , al.; παρά, with dative of person(s), Jhn.1:40 , al; σύν, Luk.1:56; καθ᾽ ἑαυτόν, Act.28:16; with adv., ἐκεῖ, Mat.10:11; ὧδε, Mat.26:38; metaphorically, 1Jn.2:18; of the Holy Spirit, Jhn.1:32, 33 14:17 ; of Christ, Jhn.6:56 15:4 , al.; ὁ θεός, 1Jn.4:15 , conversely, of Christians, Jhn.6:56 15:4 , 1Jn.4:15 ,"
+},
+{
+"strongs_id": "G3588",
+"word": "ὁ",
+"transliteration": "ho",
+"definition": "ὁ, ἡ, τό, the prepositive article (ἄρθρον προτακτικόν), originally a demonstr. pron. (so usually in Hom.), in general corresponding to the Eng. definite article. __I. As demonstr. pron. __1. As frequently in Hom., absol., he (she, it), his (etc.): Act.17:28 (quoted from the poet Aratus). __2. Distributive, ὁ μὲν . . . ὁ δέ, the one . . . the other: 1Co.7:7 , Gal.4:22 ; pl., Act.14:4, 17:32 , Php.1:16 , al.; οἱ μὲν . "
+},
+{
+"strongs_id": "G3754",
+"word": "ὅτι",
+"transliteration": "hoti",
+"definition": "ὅτι, conjc. (prop. neut. of ὅστις). __I. As conjc, introducing an objective clause, that; __1. after verbs of seeing, knowing, thinking, saying, feeling: Mat.3:9 6:32 11:25 , Mrk.3:28 , Luk.2:49 , Jhn.2:22 , Act.4:13 , Rom.1:13 8:38 10:9 , Php.4:15 , Jas.2:24 , al.; elliptically, Jhn.6:46 , Php.3:12 , al. __2. After εἶναι (γίνεσθαι): defining a demonstr. or of person(s) pron., Jhn.3:19 16:19 , Rom.9:6 , 1Jn.3:16 al.;"
+},
+{
+"strongs_id": "G3756",
+"word": "οὐ",
+"transliteration": "ou",
+"definition": "οὐ, before a vowel with smooth breathing οὐκ, before one with rough breathing οὐχ (but improperly οὐχ ἰδού, Act.2:7 , WH, mg.; cf. WH, Intr., §409; M, Pr., 44, 244), [in LXX for אֵין ,אַיִן ,לֹא ;] neg. particle, not, no, used generally with indic, and for a denial of fact (cf . μή); __1. absol. (accented), οὔ, no: Mat.13:29 Jhn.1:21 21:5 ; οὒ οὕ, Mat.5:37 Jas.5:12 . __2. Most frequently negativing a verb or other wo"
+},
+{
+"strongs_id": "G3762",
+"word": "οὐδείς",
+"transliteration": "oudeis",
+"definition": "οὐδείς, -δεμία, -δέν (also in WH, txt., the Hellenistic forms -θείς, -θέν, Luk.22:35 23:14 , Act.15:9 19:27 26:26 , 1Co.13:2 , 2Co.11:8 ; cf. BL, §6, 7; M, Pr., 56n, Thackeray, Gr., 58), related to μηδείς as οὐ to μή, no, no one, none: with nouns, Luk.4:24 , Jhn.10:41 , Rom.8:1 , al.; absol., Mat.6:24 , Mrk.3:27 , Luk.1:61 , Jhn.1:18 , Act.18:10 , Rom.14:7 , al. mult.; with genitive partit., Luk.4:26 , Jhn.13:28 , al"
+},
+{
+"strongs_id": "G3778",
+"word": "οὗτος",
+"transliteration": "ohutos",
+"definition": "οὗτος, αὕτη, τοῦτο, genitive, τούτου, ταύτης, τούτου, [in LXX chiefly for זֹאת ,זֶה ;] demonstr. pron. (related to ἐκεῖνος as hic to ille), this; __1. as subst., this one, he; __(a) absol.: Mat.3:17 , Mrk.9:7 , Luk.7:44, 45 , Jhn.1:15 , Act.2:15 , al.; expressing contempt (cl.), Mat.13:55, 56 , Mrk.6:2 , 3, Jhn.6:42 , al.; εἰς τοῦτο, Mrk.1:38 , Rom.14:9 ; μετὰ τοῦτο (ταῦτα; V. Westc. on Jhn.5:1 ), Jhn.2:12 11:7 , al."
+},
+{
+"strongs_id": "G4160",
+"word": "ποιέω",
+"transliteration": "poieō",
+"definition": "ποιέω, -ῶ, [in LXX for a great variety of words, but chiefly for עשׂה ;] __1. to make, produce, create, cause: with accusative of thing(s), Mat.17:4 , Mrk.9:5 , Jhn.9:11 , Act.9:39 , Rom.9:20 , al.; of God as Creator (with accusative of person(s) also), Mat.19:4 , Mrk.10:6 , Luk.11:40 , Act.4:24 , Heb.1:2 , al.; like Heb. עשׂה, absol. = ἐργάζομαι, to work, Mat.20:12 (cf. Rut.2:19; so AV, but see infr.), Rev.13:5 , R,"
+},
+{
+"strongs_id": "G4183",
+"word": "πολύς",
+"transliteration": "polus",
+"definition": "πολύς, πολλή, πολύ, [in LXX chiefly for רַב and cognate forms ;] __1. as adj., much, many, great, of number, space, degree, value, time, etc.: ἀριθμός, Act.11:21; ὄχλος, Mrk.5:24; θερισμός, Mat.9:37; χόρτος, Jhn.6:10; χρόνος, Mat.25:19; γογγυσμός, Jhn.7:12; πόνος, Col.4:13; δόξα, Mat.24:30; σιγή, Act.21:40; pl., προφῆται, Mat.13:17; ὄχλοι, Mat.4:25; δαιμόνια, Mrk.1:34; δυνάμεις, Mat.7:22 , __2. As subst., pl. masc, π"
+},
+{
+"strongs_id": "G4771",
+"word": "σύ",
+"transliteration": "su",
+"definition": "σύ, pron. of 2nd of person(s), thou, you, genitive, σοῦ, dative, σοί, accusative, σέ, pl., ὑμεῖς, -ῶν, -ῖν, -ᾶς (enclitic in oblique cases sing., except after prep. (BL, §48, 3), though πρὸς σέ occurs in Mat.25:39 ). Nom. for emphasis or contrast: Jhn.1:30, 4:10, 5:33, 39, 44 , Act.4:7 , Eph.5:32 ; so also perhaps σὺ εἶπας, Mat.26:64 , al. (M, Pr., 86); before voc., Mat.2:6 , Luk.1:76 , Jhn.17:5 , al.; sometimes with"
+},
+{
+"strongs_id": "G5342",
+"word": "φέρω",
+"transliteration": "pherō",
+"definition": "φέρω [in LXX chiefly for בּוֹא. hi., also for נָשָׂא, etc. ;] to bear; __1. to bear, carry: with accusative, Luk.23:26 24:1 , Jhn.19:39 , Heb.1:3 (see Westc., in l); pass., Act.2:2 27:15, 17 Heb.6:1 , 2Pe.1:17-18 ; of the mind, 2Pe.1:21. __2. to bear, endure: with accusative of thing(s), Heb.12:20 13:13 ; with accusative of person(s), Rom.9:22. __3. to bring, bring forward: with accusative of person(s), Act.5:16; id."
+},
+{
+"strongs_id": "G5565",
+"word": "χωρίς",
+"transliteration": "chōris",
+"definition": "χωρίς adv., __1. separately, apart: Jhn.20:7. __2. As prep., with genitive, __(a) separate from, apart from, without (practically equiv. to ἄνευ; see Field, Notes, 103): Mat.13:34 , Mrk.4:34 , Luk.6:49 , Jhn.1:3 15:5 , Rom.3:21, 28 4:6 7:8-9 10:14 , 1Co.4:8 11:11 , 2Co.12:3 , Eph.2:12 , Php.2:14 , 1Ti.2:8 5:21 , Phm 14, Heb.4:15 7:7, 20 9:7, 18 9:22, 28 10:25 11:6, 40 12:8, 14 (οὗ χωρίς; see Bl., § 82, 3), Jas.2:18, "
+}
+]
+}
