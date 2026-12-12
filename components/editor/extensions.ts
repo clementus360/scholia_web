@@ -99,10 +99,10 @@ export const VerseNumber = Mark.create({
 export type CalloutTone = "note" | "insight" | "question" | "application";
 
 export const CALLOUT_TONES: Array<{ tone: CalloutTone; label: string; icon: string; description: string }> = [
-  { tone: "note", label: "Note", icon: "✎", description: "Set a thought apart" },
-  { tone: "insight", label: "Insight", icon: "✦", description: "Something that clicked" },
+  { tone: "note", label: "Note", icon: "i", description: "Set a thought apart" },
+  { tone: "insight", label: "Insight", icon: "!", description: "Something that clicked" },
   { tone: "question", label: "Question", icon: "?", description: "To come back to" },
-  { tone: "application", label: "Application", icon: "➜", description: "What to do with it" },
+  { tone: "application", label: "Application", icon: "→", description: "What to do with it" },
 ];
 
 const TONE_NAMES = new Set<string>(CALLOUT_TONES.map((entry) => entry.tone));

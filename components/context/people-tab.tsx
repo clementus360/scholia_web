@@ -20,12 +20,12 @@ function PersonCard({ person }: { person: NormalizedPerson }) {
     <ContextCard className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">Person</p>
+          <p className="text-xs font-medium text-ink-3">Person</p>
           {/* `lookupName` and `slug` are dataset keys ("jonah_1689"), not names,
               so they are deliberately not shown. */}
-          <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{person.name}</h4>
+          <h4 className="mt-2 text-sm font-semibold text-ink">{person.name}</h4>
           {person.alsoCalled ? (
-            <p className="mt-1 text-xs text-[#8a7f74]">
+            <p className="mt-1 text-xs text-ink-3">
               Also called{" "}
               {person.alsoCalled
                 .split(",")
@@ -36,16 +36,16 @@ function PersonCard({ person }: { person: NormalizedPerson }) {
           ) : null}
         </div>
         {person.gender ? (
-          <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#6a5a4a]">
+          <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink-2">
             {person.gender}
           </span>
         ) : null}
       </div>
 
       {lifespan ? (
-        <div className="mt-3 rounded-[14px] bg-white px-3 py-2 text-xs text-[#6f6458]">
-          <p className="text-[#a09082]">Lifespan</p>
-          <p className="mt-1 font-medium text-[#241d17]">{lifespan}</p>
+        <div className="mt-3 rounded-xl bg-surface px-3 py-2 text-xs text-ink-2">
+          <p className="text-ink-3">Lifespan</p>
+          <p className="mt-1 font-medium text-ink">{lifespan}</p>
         </div>
       ) : null}
 

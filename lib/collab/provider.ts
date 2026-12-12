@@ -428,7 +428,7 @@ export class NoteCollabProvider {
     this.awareness.getStates().forEach((state, clientId) => {
       if (clientId === this.doc.clientID) return;
       const user = (state as { user?: Partial<CollabUser> }).user;
-      if (user?.name) peers.push({ clientId, name: user.name, color: user.color ?? "#8f1b38" });
+      if (user?.name) peers.push({ clientId, name: user.name, color: user.color ?? "#1a1915" });
     });
     this.options.onPeers?.(peers);
   };

@@ -31,9 +31,9 @@ export function FurtherReading({ suggestions }: { suggestions: NormalizedEntityS
 
   return (
     <ContextCard className="p-4">
-      <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">Further reading</p>
+      <p className="text-xs font-medium text-ink-3">Further reading</p>
 
-      <div className="mt-3 divide-y divide-black/6">
+      <div className="mt-3 divide-y divide-line">
         {suggestions.map((suggestion, index) => (
           <EntityRow
             key={`${suggestion.kind}-${suggestion.entityId}`}
@@ -44,7 +44,7 @@ export function FurtherReading({ suggestions }: { suggestions: NormalizedEntityS
         ))}
       </div>
 
-      <p className="mt-3 border-t border-black/6 pt-2 text-[11px] leading-4 text-[#a09488]">
+      <p className="mt-3 border-t border-line pt-2 text-[11px] leading-4 text-ink-3">
         Quoted from Wikipedia, CC BY-SA 4.0. Which articles appear here was matched automatically
         from what the corpus records; the wording is the source&rsquo;s own.
       </p>
@@ -108,16 +108,16 @@ function EntityRow({
         className="flex w-full items-baseline gap-2 text-left"
       >
         {!isOnly ? (
-          <span aria-hidden="true" className="text-[10px] text-[#b7959e]">
+          <span aria-hidden="true" className="text-[10px] text-ink-3">
             {isOpen ? "▼" : "▶"}
           </span>
         ) : null}
 
-        <span className="text-sm font-semibold text-[#241d17]">{suggestion.name}</span>
-        <span className="text-[11px] text-[#a09488]">{KIND_LABELS[suggestion.kind]}</span>
+        <span className="text-sm font-semibold text-ink">{suggestion.name}</span>
+        <span className="text-[11px] text-ink-3">{KIND_LABELS[suggestion.kind]}</span>
 
         {!isOpen ? (
-          <span className="ml-auto truncate text-[11px] text-[#8a7f74]">
+          <span className="ml-auto truncate text-[11px] text-ink-3">
             {primary ? primary.title : `${nearby.length} nearby`}
             {primary && nearby.length > 0 ? ` · +${nearby.length}` : ""}
           </span>
@@ -129,7 +129,7 @@ function EntityRow({
           {primary ? (
             <PrimaryArticle article={primary} />
           ) : (
-            <p className="text-xs leading-5 text-[#8a7f74]">
+            <p className="text-xs leading-5 text-ink-3">
               No article matches this place by name. What follows sits on the same ground.
             </p>
           )}
@@ -154,11 +154,11 @@ function PrimaryArticle({ article }: { article: NormalizedEntityArticle }) {
   return (
     <div>
       {article.description ? (
-        <p className="text-xs text-[#8a7f74]">{article.description}</p>
+        <p className="text-xs text-ink-3">{article.description}</p>
       ) : null}
 
-      <blockquote className="mt-1.5 border-l-2 border-[#e2d8ca] pl-2.5">
-        <p className="text-xs leading-5 text-[#6f6458]">{shown}</p>
+      <blockquote className="mt-1.5 border-l-2 border-line pl-2.5">
+        <p className="text-xs leading-5 text-ink-2">{shown}</p>
       </blockquote>
 
       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -166,7 +166,7 @@ function PrimaryArticle({ article }: { article: NormalizedEntityArticle }) {
           <button
             type="button"
             onClick={() => setIsExpanded((current) => !current)}
-            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#892a42] transition hover:text-[#8f1b38]"
+            className="text-xs font-semibold text-ink transition hover:text-ink"
           >
             {isExpanded ? "Show less" : "Read more"}
           </button>
@@ -176,13 +176,13 @@ function PrimaryArticle({ article }: { article: NormalizedEntityArticle }) {
           href={article.url}
           target="_blank"
           rel="noreferrer"
-          className="text-[11px] font-medium text-[#892a42] underline decoration-[#e2d8ca] underline-offset-2 transition hover:text-[#8f1b38]"
+          className="text-[11px] font-medium text-ink underline decoration-line underline-offset-2 transition hover:text-ink"
         >
           Wikipedia
         </a>
 
         {article.retrieved ? (
-          <span className="text-[11px] text-[#a09488]">as of {formatRetrieved(article.retrieved)}</span>
+          <span className="text-[11px] text-ink-3">as of {formatRetrieved(article.retrieved)}</span>
         ) : null}
       </p>
     </div>
@@ -200,7 +200,7 @@ function PrimaryArticle({ article }: { article: NormalizedEntityArticle }) {
 function NearbyChips({ articles }: { articles: NormalizedEntityArticle[] }) {
   return (
     <div className="mt-2.5">
-      <p className="text-[11px] text-[#a09488]">On the same ground</p>
+      <p className="text-[11px] text-ink-3">On the same ground</p>
       <ul className="mt-1 flex flex-wrap gap-1.5">
         {articles.map((article) => (
           <li key={article.id}>
@@ -209,7 +209,7 @@ function NearbyChips({ articles }: { articles: NormalizedEntityArticle[] }) {
               target="_blank"
               rel="noreferrer"
               title={article.note}
-              className="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#764a55] transition hover:bg-[#f9eaee]"
+              className="inline-block rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-2 transition hover:bg-paper"
             >
               {article.title}
             </a>
@@ -224,7 +224,7 @@ function NearbyChips({ articles }: { articles: NormalizedEntityArticle[] }) {
 function NeighbourChips({ neighbours }: { neighbours: NormalizedEntityNeighbour[] }) {
   return (
     <div className="mt-2.5">
-      <p className="text-[11px] text-[#a09488]">Keep going</p>
+      <p className="text-[11px] text-ink-3">Keep going</p>
       <ul className="mt-1 flex flex-wrap gap-1.5">
         {neighbours.map((neighbour) => (
           <li key={neighbour.targetId}>
@@ -293,7 +293,7 @@ function NeighbourChip({ neighbour }: { neighbour: NormalizedEntityNeighbour }) 
         href={`https://en.wikipedia.org/wiki/${encodeURIComponent(neighbour.label.replaceAll(" ", "_"))}`}
         target="_blank"
         rel="noreferrer"
-        className="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#764a55] underline decoration-[#e2d8ca] underline-offset-2"
+        className="inline-block rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-2 underline decoration-line underline-offset-2"
       >
         {neighbour.label}
       </a>
@@ -308,23 +308,23 @@ function NeighbourChip({ neighbour }: { neighbour: NormalizedEntityNeighbour }) 
         aria-expanded={state === "open"}
         title={neighbour.relation}
         className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-          state === "open" ? "bg-[#f1d7dd] text-[#681429]" : "bg-white text-[#764a55] hover:bg-[#f9eaee]"
+          state === "open" ? "bg-rubric-soft text-ink" : "bg-surface text-ink-2 hover:bg-paper"
         }`}
       >
         {neighbour.label}
-        {state === "loading" ? <span className="ml-1 text-[#a09488]">…</span> : null}
+        {state === "loading" ? <span className="ml-1 text-ink-3">…</span> : null}
       </button>
 
       {state === "open" && summary ? (
-        <div className="mt-1.5 w-full rounded-[12px] border border-black/6 bg-white/70 px-2.5 py-2">
-          <p className="text-[11px] leading-4 text-[#6f6458]">
+        <div className="mt-1.5 w-full rounded-xl border border-line bg-surface px-2.5 py-2">
+          <p className="text-[11px] leading-4 text-ink-2">
             {summary.extract.length > 260 ? `${summary.extract.slice(0, 260).trimEnd()}…` : summary.extract}
           </p>
           <a
             href={summary.url}
             target="_blank"
             rel="noreferrer"
-            className="mt-1 inline-block text-[11px] font-medium text-[#892a42] underline decoration-[#e2d8ca] underline-offset-2"
+            className="mt-1 inline-block text-[11px] font-medium text-ink underline decoration-line underline-offset-2"
           >
             Wikipedia
           </a>

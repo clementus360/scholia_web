@@ -25,7 +25,7 @@ const LocationMap = dynamic(() => import("@/components/context/location-map"), {
 
 function MapSkeleton({ label }: { label: string }) {
   return (
-    <div className="flex h-56 w-full items-center justify-center rounded-[14px] border border-black/8 bg-[#efe7e9] text-xs text-[#8f8171]">
+    <div className="flex h-56 w-full items-center justify-center rounded-xl border border-line bg-paper text-xs text-ink-3">
       {label}
     </div>
   );
@@ -43,12 +43,12 @@ function PassageMap({
   return (
     <ContextCard className="p-3">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7b6d5c]">Places in this passage</p>
-        <span className="text-[11px] text-[#8f8171]">
+        <p className="text-xs font-semibold text-ink-3">Places in this passage</p>
+        <span className="text-[11px] text-ink-3">
           {locations.length} mapped
         </span>
       </div>
-      <div className="mt-2 overflow-hidden rounded-[14px] border border-black/8">
+      <div className="mt-2 overflow-hidden rounded-xl border border-line">
         <LocationMap
           locations={locations}
           activeLocationId={activeLocationId}
@@ -73,7 +73,7 @@ function LocationCard({
   const hasCoordinates = location.point !== null;
 
   return (
-    <ContextCard className={`overflow-hidden transition ${isActive ? "ring-2 ring-[#8f1b38]/40" : ""}`}>
+    <ContextCard className={`overflow-hidden transition ${isActive ? "ring-2 ring-ink/40" : ""}`}>
       {location.imageUrl ? (
         <Image
           src={location.imageUrl}
@@ -88,12 +88,12 @@ function LocationCard({
         <div className="flex items-start justify-between gap-3">
           <div>
             {location.modernName ? (
-              <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">{location.modernName}</p>
+              <p className="text-xs font-medium text-ink-3">{location.modernName}</p>
             ) : null}
-            <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{location.name}</h4>
+            <h4 className="mt-2 text-sm font-semibold text-ink">{location.name}</h4>
           </div>
           {location.featureType ? (
-            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#6a5a4a]">
+            <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink-2">
               {location.featureType}
             </span>
           ) : null}
@@ -107,16 +107,16 @@ function LocationCard({
 
         {hasCoordinates && location.point ? (
           <div className="mt-3">
-            <div className="grid grid-cols-2 gap-2 text-xs text-[#6f6458]">
-              <div className="rounded-[14px] bg-white px-3 py-2">
-                <p className="text-[#a09082]">Latitude</p>
-                <p className="mt-1 font-medium text-[#241d17]">
+            <div className="grid grid-cols-2 gap-2 text-xs text-ink-2">
+              <div className="rounded-xl bg-surface px-3 py-2">
+                <p className="text-ink-3">Latitude</p>
+                <p className="mt-1 font-medium text-ink">
                   {formatCoordinate(location.point.latitude, "lat")}
                 </p>
               </div>
-              <div className="rounded-[14px] bg-white px-3 py-2">
-                <p className="text-[#a09082]">Longitude</p>
-                <p className="mt-1 font-medium text-[#241d17]">
+              <div className="rounded-xl bg-surface px-3 py-2">
+                <p className="text-ink-3">Longitude</p>
+                <p className="mt-1 font-medium text-ink">
                   {formatCoordinate(location.point.longitude, "lng")}
                 </p>
               </div>
@@ -125,7 +125,7 @@ function LocationCard({
               <button
                 type="button"
                 onClick={() => onFocus(location.id)}
-                className="rounded-full bg-[#8f1b38] px-3 py-1.5 text-[11px] font-medium text-white transition hover:bg-[#7d1831]"
+                className="rounded-full bg-rubric px-3 py-1.5 text-[11px] font-medium text-white transition hover:bg-rubric-2"
               >
                 Show on map
               </button>
@@ -133,14 +133,14 @@ function LocationCard({
                 href={`https://www.openstreetmap.org/?mlat=${location.point.latitude}&mlon=${location.point.longitude}#map=9/${location.point.latitude}/${location.point.longitude}`}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full border border-black/8 bg-white px-3 py-1.5 text-[11px] font-medium text-[#764a55] transition hover:bg-[#fbf0f3]"
+                className="rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] font-medium text-ink-2 transition hover:bg-paper"
               >
                 Open in OpenStreetMap
               </a>
             </div>
           </div>
         ) : (
-          <p className="mt-3 rounded-[14px] bg-white px-3 py-2 text-xs text-[#8f8171]">
+          <p className="mt-3 rounded-xl bg-surface px-3 py-2 text-xs text-ink-3">
             No coordinates recorded for this place, so it cannot be mapped.
           </p>
         )}
@@ -152,12 +152,12 @@ function LocationCard({
         </Panel>
 
         {location.imageUrl && (location.imageAuthor || location.creditUrl) ? (
-          <p className="mt-3 text-[11px] text-[#8f8171]">
+          <p className="mt-3 text-[11px] text-ink-3">
             Image{location.imageAuthor ? ` by ${location.imageAuthor}` : ""}
             {location.creditUrl ? (
               <>
                 {" · "}
-                <a href={location.creditUrl} target="_blank" rel="noreferrer" className="font-medium text-[#892a42]">
+                <a href={location.creditUrl} target="_blank" rel="noreferrer" className="font-medium text-ink">
                   credit
                 </a>
               </>
@@ -197,7 +197,7 @@ function GeographyTabComponent({ locations, mappableLocations }: {
       ) : null}
 
       {unmappedCount > 0 && mappableLocations.length > 0 ? (
-        <p className="px-1 text-[11px] text-[#8f8171]">
+        <p className="px-1 text-[11px] text-ink-3">
           {unmappedCount} {unmappedCount === 1 ? "place has" : "places have"} no coordinates and {unmappedCount === 1 ? "is" : "are"} not shown on the map.
         </p>
       ) : null}

@@ -59,15 +59,15 @@ export function CommentsPanel({
   const resolvedCount = threads.filter((thread) => thread.root.resolved_at).length;
 
   return (
-    <aside className="flex h-full min-h-0 w-full flex-col bg-white">
-      <div className="flex items-center justify-between border-b border-black/6 px-4 py-3">
-        <h2 className="text-sm font-semibold text-[#2b2218]">Comments</h2>
+    <aside className="flex h-full min-h-0 w-full flex-col bg-surface">
+      <div className="flex items-center justify-between border-b border-line px-4 py-3">
+        <h2 className="text-sm font-semibold text-ink">Comments</h2>
         <div className="flex items-center gap-2">
           {resolvedCount > 0 ? (
             <button
               type="button"
               onClick={() => setShowResolved((value) => !value)}
-              className="rounded-full px-2 py-1 text-xs text-[#8a7f74] transition hover:bg-[#f6f2f3]"
+              className="rounded-full px-2 py-1 text-xs text-ink-3 transition hover:bg-sunken"
             >
               {showResolved ? "Hide resolved" : `Show resolved (${resolvedCount})`}
             </button>
@@ -76,7 +76,7 @@ export function CommentsPanel({
             type="button"
             onClick={onClose}
             aria-label="Close comments"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#7b6d5c] transition hover:bg-[#f6f2f3]"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-3 transition hover:bg-sunken"
           >
             ×
           </button>
@@ -84,10 +84,10 @@ export function CommentsPanel({
       </div>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
-        {error ? <p className="rounded-lg bg-[#ffeff1] px-3 py-2 text-xs text-[#a51f31]">{error}</p> : null}
+        {error ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger">{error}</p> : null}
 
         {draft ? (
-          <div className="rounded-2xl border border-[#e8b0be] bg-[#fdf3f5] p-3">
+          <div className="rounded-2xl border border-line-strong bg-paper p-3">
             <BlockQuote text={draft.quote} />
             <CommentComposer
               autoFocus
@@ -102,10 +102,10 @@ export function CommentsPanel({
           </div>
         ) : null}
 
-        {loading && comments.length === 0 ? <p className="text-xs text-[#8a7f74]">Loading comments…</p> : null}
+        {loading && comments.length === 0 ? <p className="text-xs text-ink-3">Loading comments…</p> : null}
 
         {!loading && visible.length === 0 && !draft ? (
-          <p className="rounded-2xl border border-dashed border-[#e2d8ca] px-4 py-6 text-center text-sm leading-6 text-[#7e7468]">
+          <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm leading-6 text-ink-3">
             {canComment
               ? "No comments yet. Select text in the note, or use the comment button beside a block, to start a thread."
               : "No comments on this note."}
@@ -181,12 +181,12 @@ function ThreadCard({
   return (
     <div
       className={`rounded-2xl border p-3 transition ${
-        active ? "border-[#c97a8d] bg-[#fdf3f5]" : "border-black/8 bg-white"
+        active ? "border-line-strong bg-paper" : "border-line bg-surface"
       } ${resolved ? "opacity-70" : ""}`}
     >
       <button type="button" onClick={onSelect} className="block w-full text-left">
         {thread.orphaned ? (
-          <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#a0938a]">Block deleted</p>
+          <p className="mb-1 text-xs font-medium text-ink-3">Block deleted</p>
         ) : null}
         <BlockQuote text={thread.root.quote} />
       </button>
@@ -223,7 +223,7 @@ function ThreadCard({
                 <button
                   type="button"
                   onClick={() => setReplying(true)}
-                  className="rounded-full border border-black/8 px-3 py-1 text-xs font-medium text-[#5e5449] transition hover:bg-[#f6f2f3]"
+                  className="rounded-full border border-line px-3 py-1 text-xs font-medium text-ink-2 transition hover:bg-sunken"
                 >
                   Reply
                 </button>
@@ -231,7 +231,7 @@ function ThreadCard({
               <button
                 type="button"
                 onClick={() => void onSetResolved(thread.root.id, !resolved).catch(() => undefined)}
-                className="rounded-full border border-black/8 px-3 py-1 text-xs font-medium text-[#5e5449] transition hover:bg-[#f6f2f3]"
+                className="rounded-full border border-line px-3 py-1 text-xs font-medium text-ink-2 transition hover:bg-sunken"
               >
                 {resolved ? "Reopen" : "Resolve"}
               </button>
@@ -261,8 +261,8 @@ function CommentItem({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
-        <p className="truncate text-xs font-semibold text-[#2b2218]">{comment.author_name || "Former member"}</p>
-        <p className="shrink-0 text-[11px] text-[#a0938a]">
+        <p className="truncate text-xs font-semibold text-ink">{comment.author_name || "Former member"}</p>
+        <p className="shrink-0 text-[11px] text-ink-3">
           {formatWhen(comment.created_at)}
         </p>
       </div>
@@ -279,13 +279,13 @@ function CommentItem({
           onCancel={() => setEditing(false)}
         />
       ) : (
-        <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-[#3c332a]">{comment.body}</p>
+        <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-ink">{comment.body}</p>
       )}
 
       {!editing && (canEdit || canDelete) ? (
-        <div className="mt-1 flex gap-3 text-[11px] text-[#8a7f74]">
+        <div className="mt-1 flex gap-3 text-[11px] text-ink-3">
           {canEdit ? (
-            <button type="button" onClick={() => setEditing(true)} className="hover:text-[#3c332a]">
+            <button type="button" onClick={() => setEditing(true)} className="hover:text-ink">
               Edit
             </button>
           ) : null}
@@ -296,7 +296,7 @@ function CommentItem({
                 const message = comment.parent_id === null ? "Delete this thread and its replies?" : "Delete this reply?";
                 if (window.confirm(message)) void onDelete(comment.id).catch(() => undefined);
               }}
-              className="hover:text-[#a51f31]"
+              className="hover:text-danger"
             >
               Delete
             </button>
@@ -353,13 +353,13 @@ function CommentComposer({
           }
           if (event.key === "Escape") onCancel();
         }}
-        className="w-full resize-y rounded-xl border border-black/10 bg-white px-3 py-2 text-sm text-[#2b2218] outline-none focus:border-[#c97a8d]"
+        className="w-full resize-y rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-ink"
       />
       <div className="mt-2 flex justify-end gap-2">
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-full px-3 py-1 text-xs font-medium text-[#8a7f74] transition hover:bg-[#f6f2f3]"
+          className="rounded-full px-3 py-1 text-xs font-medium text-ink-3 transition hover:bg-sunken"
         >
           Cancel
         </button>
@@ -367,7 +367,7 @@ function CommentComposer({
           type="button"
           onClick={() => void submit()}
           disabled={!body.trim() || sending}
-          className="rounded-full bg-[#8f1b38] px-3 py-1 text-xs font-medium text-white transition hover:bg-[#7d1831] disabled:cursor-not-allowed disabled:bg-[#caa5ae]"
+          className="rounded-full bg-rubric px-3 py-1 text-xs font-medium text-white transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
         >
           {sending ? "Sending…" : submitLabel}
         </button>
@@ -378,10 +378,10 @@ function CommentComposer({
 
 function BlockQuote({ text }: { text: string }) {
   if (!text.trim()) {
-    return <p className="border-l-2 border-[#e8b0be] pl-2 text-xs italic text-[#a0938a]">Empty block</p>;
+    return <p className="border-l-2 border-line-strong pl-2 text-xs italic text-ink-3">Empty block</p>;
   }
   return (
-    <p className="line-clamp-2 border-l-2 border-[#e8b0be] pl-2 text-xs leading-5 text-[#6f655c]">{text}</p>
+    <p className="line-clamp-2 border-l-2 border-line-strong pl-2 text-xs leading-5 text-ink-2">{text}</p>
   );
 }
 

@@ -107,7 +107,7 @@ function HistoryTabComponent({
         id={`history-panel-${view}`}
         aria-labelledby={`history-view-${view}`}
         tabIndex={0}
-        className="space-y-3 rounded-[18px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f1b38]"
+        className="space-y-3 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         {view === "corpus" ? (
           hasCorpus ? (
@@ -188,7 +188,7 @@ function HistoryViewSwitcher({
     <div
       role="tablist"
       aria-label="Historical context"
-      className="flex items-center gap-1 rounded-full border border-black/6 bg-[#f2eaec] p-1"
+      className="flex items-center gap-1 rounded-full border border-line bg-paper p-1"
     >
       {HISTORY_VIEWS.map((item) => {
         const selected = item.key === view;
@@ -208,14 +208,14 @@ function HistoryViewSwitcher({
             onClick={() => onSelect(item.key)}
             onKeyDown={handleKeyDown}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-              selected ? "bg-white text-[#241d17] shadow-sm" : "text-[#8a7f74] hover:text-[#5e5142]"
+              selected ? "bg-surface text-ink shadow-sm" : "text-ink-3 hover:text-ink-2"
             }`}
           >
             {item.label}
             {item.key === "reading" && readingCount > 0 ? (
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
-                  selected ? "bg-[#f1d7dd] text-[#681429]" : "bg-black/5 text-[#8a7f74]"
+                  selected ? "bg-rubric-soft text-ink" : "bg-black/5 text-ink-3"
                 }`}
               >
                 {readingCount}
@@ -234,7 +234,7 @@ function CrossViewButton({ onClick, children }: { onClick: () => void; children:
     <button
       type="button"
       onClick={onClick}
-      className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#892a42] transition hover:text-[#8f1b38]"
+      className="text-xs font-semibold text-ink transition hover:text-ink"
     >
       {children}
     </button>
@@ -328,7 +328,7 @@ function ReadingView({
       ) : null}
 
       {history.length > 0 || parallels.length > 0 ? (
-        <p className="px-1 text-[11px] leading-4 text-[#a09488]">
+        <p className="px-1 text-[11px] leading-4 text-ink-3">
           Quoted from Wikipedia, CC BY-SA 4.0. Which articles appear here was decided automatically;
           the wording is the source&rsquo;s own.
         </p>
@@ -338,7 +338,7 @@ function ReadingView({
 }
 
 function CardLabel({ children }: { children: React.ReactNode }) {
-  return <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">{children}</p>;
+  return <p className="text-xs font-medium text-ink-3">{children}</p>;
 }
 
 /** When the passage sits, and whose book it is. */
@@ -349,13 +349,13 @@ function SettingCard({ setting }: { setting: NormalizedSetting }) {
   return (
     <ContextCard className="p-4">
       <CardLabel>Setting</CardLabel>
-      <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{headline}</h4>
+      <h4 className="mt-2 text-sm font-semibold text-ink">{headline}</h4>
 
       {yearNum !== null ? (
-        <p className="mt-1 text-xs font-medium text-[#892a42]">
+        <p className="mt-1 text-xs font-medium text-ink">
           {formatHistoricalYear(yearNum)}
           {era ? (
-            <span className="font-normal text-[#8a7f74]">
+            <span className="font-normal text-ink-3">
               {" "}
               · {formatHistoricalYear(era.startYear)} to {formatHistoricalYear(era.endYear)}
             </span>
@@ -363,21 +363,21 @@ function SettingCard({ setting }: { setting: NormalizedSetting }) {
         </p>
       ) : null}
 
-      {era?.summary ? <p className="mt-2 text-xs leading-5 text-[#6f6458]">{era.summary}</p> : null}
+      {era?.summary ? <p className="mt-2 text-xs leading-5 text-ink-2">{era.summary}</p> : null}
 
       {book ? (
-        <div className="mt-3 border-t border-black/6 pt-3">
-          <p className="text-xs leading-5 text-[#6f6458]">
-            <span className="font-semibold text-[#3e352c]">{book.name}</span>
+        <div className="mt-3 border-t border-line pt-3">
+          <p className="text-xs leading-5 text-ink-2">
+            <span className="font-semibold text-ink">{book.name}</span>
             {book.division ? ` · ${book.division}` : ""}
             {book.testament ? ` · ${book.testament}` : ""}
           </p>
           {book.writers.length > 0 || book.yearWritten || book.placeWritten ? (
-            <p className="mt-1 text-xs leading-5 text-[#6f6458]">
+            <p className="mt-1 text-xs leading-5 text-ink-2">
               {book.writers.length > 0 ? (
                 <>
                   Traditionally credited to{" "}
-                  <span className="font-medium text-[#3e352c]">{formatList(book.writers)}</span>
+                  <span className="font-medium text-ink">{formatList(book.writers)}</span>
                 </>
               ) : null}
               {book.yearWritten ? `${book.writers.length > 0 ? ", written" : "Written"} c. ${formatWrittenYear(book.yearWritten)}` : ""}
@@ -389,11 +389,11 @@ function SettingCard({ setting }: { setting: NormalizedSetting }) {
       ) : null}
 
       {yearNum !== null ? (
-        <p className="mt-3 text-[11px] leading-4 text-[#a09488]">
+        <p className="mt-3 text-[11px] leading-4 text-ink-3">
           Dates follow the traditional chronology used by the source dataset, not a critical one.
         </p>
       ) : setting.eraSource === "book" ? (
-        <p className="mt-3 text-[11px] leading-4 text-[#a09488]">
+        <p className="mt-3 text-[11px] leading-4 text-ink-3">
           This verse carries no date of its own; the period is taken from the rest of the book.
         </p>
       ) : null}
@@ -406,21 +406,21 @@ function EventChainCard({ event }: { event: NormalizedEvent }) {
   return (
     <ContextCard className="p-4">
       <CardLabel>What is happening</CardLabel>
-      <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{event.title}</h4>
+      <h4 className="mt-2 text-sm font-semibold text-ink">{event.title}</h4>
 
       {event.partOf ? (
-        <p className="mt-1 text-xs text-[#6f6458]">
-          Part of <span className="font-medium text-[#3e352c]">{event.partOf.title}</span>
+        <p className="mt-1 text-xs text-ink-2">
+          Part of <span className="font-medium text-ink">{event.partOf.title}</span>
         </p>
       ) : null}
 
       {event.follows ? (
-        <p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-[#6f6458]">
-          <span aria-hidden="true" className="text-[#b7959e]">
+        <p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-ink-2">
+          <span aria-hidden="true" className="text-ink-3">
             ↑
           </span>
           <span>
-            Follows <span className="font-medium text-[#3e352c]">{event.follows.title}</span>
+            Follows <span className="font-medium text-ink">{event.follows.title}</span>
           </span>
         </p>
       ) : null}
@@ -435,7 +435,7 @@ function EventChainCard({ event }: { event: NormalizedEvent }) {
         </ul>
       ) : null}
 
-      {event.notes ? <p className="mt-3 text-xs leading-5 text-[#6f6458]">{event.notes}</p> : null}
+      {event.notes ? <p className="mt-3 text-xs leading-5 text-ink-2">{event.notes}</p> : null}
     </ContextCard>
   );
 }
@@ -463,7 +463,7 @@ function SourcedSection({
     <ContextCard className="p-4">
       <CardLabel>{label}</CardLabel>
 
-      {note ? <p className="mt-2 text-[11px] leading-4 text-[#a09488]">{note}</p> : null}
+      {note ? <p className="mt-2 text-[11px] leading-4 text-ink-3">{note}</p> : null}
 
       <div className="mt-3 space-y-3">
         {articles.map((article) => (
@@ -490,22 +490,22 @@ function SourcedCard({ article }: { article: NormalizedExternalArticle }) {
 
   return (
     <div>
-      <h4 className="text-sm font-semibold text-[#241d17]">
+      <h4 className="text-sm font-semibold text-ink">
         {article.title}
         {article.description ? (
-          <span className="ml-1.5 text-xs font-normal text-[#8a7f74]">{article.description}</span>
+          <span className="ml-1.5 text-xs font-normal text-ink-3">{article.description}</span>
         ) : null}
       </h4>
 
       {article.relevance ? (
-        <p className="mt-1 flex items-start gap-1.5 text-[11px] leading-4 text-[#a58d73]">
+        <p className="mt-1 flex items-start gap-1.5 text-[11px] leading-4 text-ink-3">
           <span aria-hidden="true">·</span>
           <span>{article.relevance}</span>
         </p>
       ) : null}
 
-      <blockquote className="mt-2 border-l-2 border-[#e2d8ca] pl-2.5">
-        <p className="text-xs leading-5 text-[#6f6458]">{shown}</p>
+      <blockquote className="mt-2 border-l-2 border-line pl-2.5">
+        <p className="text-xs leading-5 text-ink-2">{shown}</p>
       </blockquote>
 
       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -513,7 +513,7 @@ function SourcedCard({ article }: { article: NormalizedExternalArticle }) {
           <button
             type="button"
             onClick={() => setIsExpanded((current) => !current)}
-            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#892a42] transition hover:text-[#8f1b38]"
+            className="text-xs font-semibold text-ink transition hover:text-ink"
           >
             {isExpanded ? "Show less" : "Read more"}
           </button>
@@ -523,13 +523,13 @@ function SourcedCard({ article }: { article: NormalizedExternalArticle }) {
           href={article.url}
           target="_blank"
           rel="noreferrer"
-          className="text-[11px] font-medium text-[#892a42] underline decoration-[#e2d8ca] underline-offset-2 transition hover:text-[#8f1b38]"
+          className="text-[11px] font-medium text-ink underline decoration-line underline-offset-2 transition hover:text-ink"
         >
           Wikipedia
         </a>
 
         {article.retrieved ? (
-          <span className="text-[11px] text-[#a09488]">as of {formatRetrieved(article.retrieved)}</span>
+          <span className="text-[11px] text-ink-3">as of {formatRetrieved(article.retrieved)}</span>
         ) : null}
       </p>
     </div>
@@ -559,14 +559,14 @@ function BackgroundCard({ background }: { background: NormalizedEraBackground })
   return (
     <ContextCard className="p-4">
       <CardLabel>{background.region ? `Background · ${background.region}` : "Background"}</CardLabel>
-      <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{background.title}</h4>
-      <p className="mt-2 text-xs leading-5 text-[#6f6458]">{shown}</p>
+      <h4 className="mt-2 text-sm font-semibold text-ink">{background.title}</h4>
+      <p className="mt-2 text-xs leading-5 text-ink-2">{shown}</p>
 
       {isLong ? (
         <button
           type="button"
           onClick={() => setIsExpanded((current) => !current)}
-          className="mt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#892a42] transition hover:text-[#8f1b38]"
+          className="mt-2 text-xs font-semibold text-ink transition hover:text-ink"
         >
           {isExpanded ? "Show less" : "Read more"}
         </button>
@@ -587,30 +587,30 @@ function RulersCard({ world }: { world: NormalizedWorld }) {
   return (
     <ContextCard className="p-4">
       <CardLabel>The wider world</CardLabel>
-      <h4 className="mt-2 text-sm font-semibold text-[#241d17]">
+      <h4 className="mt-2 text-sm font-semibold text-ink">
         Who was ruling{world.eraName ? ` during ${lowerFirst(world.eraName)}` : ""}
       </h4>
 
       <div className="mt-3 space-y-3">
         {[...byRegion.entries()].map(([region, rulers]) => (
           <div key={region}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#a58d73]">{region}</p>
+            <p className="text-xs font-semibold text-ink-3">{region}</p>
             <ul className="mt-1 space-y-1.5">
               {rulers.map((ruler) => (
                 <li key={ruler.id} className="text-xs leading-5">
-                  <span className={ruler.current ? "font-semibold text-[#681429]" : "font-medium text-[#3e352c]"}>
+                  <span className={ruler.current ? "font-semibold text-ink" : "font-medium text-ink"}>
                     {ruler.name}
                   </span>
                   {ruler.current ? (
-                    <span className="ml-1.5 rounded-full bg-[#f1d7dd] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#681429]">
+                    <span className="ml-1.5 rounded-full bg-rubric-soft px-1.5 py-0.5 text-[11px] font-semibold text-ink">
                       now
                     </span>
                   ) : null}
-                  <span className="text-[#8a7f74]">
+                  <span className="text-ink-3">
                     {ruler.title ? ` · ${ruler.title}` : ""}
                     {formatReign(ruler)}
                   </span>
-                  {ruler.note ? <p className="mt-0.5 text-[#6f6458]">{ruler.note}</p> : null}
+                  {ruler.note ? <p className="mt-0.5 text-ink-2">{ruler.note}</p> : null}
                 </li>
               ))}
             </ul>
@@ -632,15 +632,15 @@ function WorldEventsCard({ world }: { world: NormalizedWorld }) {
         {world.events.map((event) => (
           <li key={event.id} className="text-xs leading-5">
             <p>
-              <span className={event.nearby ? "font-semibold text-[#681429]" : "font-medium text-[#3e352c]"}>
+              <span className={event.nearby ? "font-semibold text-ink" : "font-medium text-ink"}>
                 {event.title}
               </span>
               {event.year !== null ? (
-                <span className="text-[#8a7f74]"> · {formatHistoricalYear(event.year)}</span>
+                <span className="text-ink-3"> · {formatHistoricalYear(event.year)}</span>
               ) : null}
-              {event.region ? <span className="text-[#a09488]"> · {event.region}</span> : null}
+              {event.region ? <span className="text-ink-3"> · {event.region}</span> : null}
             </p>
-            {event.summary ? <p className="mt-0.5 text-[#6f6458]">{event.summary}</p> : null}
+            {event.summary ? <p className="mt-0.5 text-ink-2">{event.summary}</p> : null}
           </li>
         ))}
       </ol>
@@ -657,7 +657,7 @@ function WorldEventsCard({ world }: { world: NormalizedWorld }) {
  */
 function ChronologyNote({ world }: { world: NormalizedWorld }) {
   return (
-    <p className="mt-3 text-[11px] leading-4 text-[#a09488]">
+    <p className="mt-3 text-[11px] leading-4 text-ink-3">
       {world.yearAligned
         ? "Conventional dates. “Now” marks whoever held office at this passage's date."
         : "Conventional dates, which differ from the traditional chronology this passage is dated by — so these are shown for the era as a whole rather than pinned to the verse."}
@@ -711,16 +711,16 @@ function PersonFamily({ person }: { person: NormalizedPerson }) {
 
   return (
     <div>
-      <p className="text-sm font-semibold text-[#241d17]">
+      <p className="text-sm font-semibold text-ink">
         {person.name}
         {person.alsoCalled ? (
-          <span className="ml-1.5 text-xs font-normal text-[#8a7f74]">
+          <span className="ml-1.5 text-xs font-normal text-ink-3">
             also called {person.alsoCalled.split(",").map((name) => name.trim()).filter(Boolean).join(", ")}
           </span>
         ) : null}
       </p>
 
-      {origin ? <p className="mt-0.5 text-[11px] text-[#8a7f74]">{origin}</p> : null}
+      {origin ? <p className="mt-0.5 text-[11px] text-ink-3">{origin}</p> : null}
 
       <dl className="mt-1.5 space-y-1">
         {RELATION_ORDER.filter((relation) => byRelation[relation]?.length).map((relation) => {
@@ -729,8 +729,8 @@ function PersonFamily({ person }: { person: NormalizedPerson }) {
 
           return (
             <div key={relation} className="flex gap-2 text-xs leading-5">
-              <dt className="w-16 shrink-0 text-[#a58d73]">{label}</dt>
-              <dd className="min-w-0 text-[#3e352c]">{formatList(names.map((item) => item.name), 6)}</dd>
+              <dt className="w-16 shrink-0 text-ink-3">{label}</dt>
+              <dd className="min-w-0 text-ink">{formatList(names.map((item) => item.name), 6)}</dd>
             </div>
           );
         })}
@@ -764,21 +764,21 @@ function ArticleCard({ article }: { article: NormalizedArticle }) {
   return (
     <ContextCard className="p-4">
       <CardLabel>Reference</CardLabel>
-      <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{article.term}</h4>
-      <p className="mt-2 whitespace-pre-line text-xs leading-5 text-[#6f6458]">{shown}</p>
+      <h4 className="mt-2 text-sm font-semibold text-ink">{article.term}</h4>
+      <p className="mt-2 whitespace-pre-line text-xs leading-5 text-ink-2">{shown}</p>
 
       {isLong ? (
         <button
           type="button"
           onClick={() => setIsExpanded((current) => !current)}
-          className="mt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#892a42] transition hover:text-[#8f1b38]"
+          className="mt-2 text-xs font-semibold text-ink transition hover:text-ink"
         >
           {isExpanded ? "Show less" : "Read more"}
         </button>
       ) : null}
 
       {article.source ? (
-        <p className="mt-2 text-[11px] text-[#a09488]">{article.source}</p>
+        <p className="mt-2 text-[11px] text-ink-3">{article.source}</p>
       ) : null}
     </ContextCard>
   );

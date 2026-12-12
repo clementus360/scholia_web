@@ -14,7 +14,7 @@ export function JoinSharedNote({ token }: { token: string }) {
     let active = true;
     joinShareLink(token)
       .then((note) => {
-        if (active) router.replace(`/?note=${note.id}`);
+        if (active) router.replace(`/notes?note=${note.id}`);
       })
       .catch((err: unknown) => {
         if (active) setError(err instanceof Error ? err.message : "This share link could not be opened.");
@@ -30,15 +30,15 @@ export function JoinSharedNote({ token }: { token: string }) {
 
   return (
     <main className="flex min-h-[calc(100dvh-var(--site-footer-h))] w-full items-center justify-center px-4 py-6">
-      <section className="w-full max-w-md rounded-[24px] border border-black/8 bg-white p-6 shadow-[0_14px_34px_rgba(71,14,28,0.12)]">
-        <p className="text-xs uppercase tracking-[0.22em] text-[#892a42]">Shared note</p>
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#1d1813]">This link did not work</h1>
-        <p role="alert" className="mt-3 text-sm leading-6 text-[#6f6458]">
+      <section className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 shadow-pop">
+        <p className="text-xs font-medium text-ink-3">Shared note</p>
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink">This link did not work</h1>
+        <p role="alert" className="mt-3 text-sm leading-6 text-ink-2">
           {error} Ask the person who shared it for a new link.
         </p>
         <Link
-          href="/"
-          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[#8f1b38] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#7d1831]"
+          href="/notes"
+          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-rubric px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rubric-2"
         >
           Go to my notes
         </Link>

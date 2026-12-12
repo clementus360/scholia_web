@@ -56,6 +56,17 @@ without them:
 "Continue with Google" additionally requires the Google provider to be enabled in
 Supabase; the button surfaces Supabase's error until it is.
 
+## App routes
+
+- `/` - public landing page
+- `/notes` - the studio (sign-in required); `/notes?note=<id>` opens a note
+- `/p/<token>` - a published note, readable without an account (server-rendered, with link previews)
+- `/shared/<token>` - joins a note through an invite link (sign-in required)
+- `/sign-in`, `/sign-up`, ... - auth screens, with the onboarding tour beside the form
+
+Requires API migration `0005_organize_and_publish.sql` (folders, tags, publishing) and the corpus with
+schema version 5 (translations, chapter reading).
+
 ## Getting Started
 
 First, run the development server:

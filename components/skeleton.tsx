@@ -12,7 +12,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`block rounded-md bg-[#e8dbde] motion-safe:animate-pulse ${className}`}
+      className={`block rounded-md bg-line motion-safe:animate-pulse ${className}`}
     />
   );
 }
@@ -60,7 +60,7 @@ export function LoadingRegion({
 /** A card-shaped placeholder matching the context tabs' `ContextCard`. */
 export function SkeletonCard({ lines = 3, className = "" }: { lines?: number; className?: string }) {
   return (
-    <div className={`rounded-[18px] border border-black/6 bg-[#fcf5f7] p-4 ${className}`}>
+    <div className={`rounded-2xl border border-line bg-paper p-4 ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-3 w-24" />
         <Skeleton className="h-5 w-16 rounded-full" />

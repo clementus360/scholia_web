@@ -1,8 +1,49 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+ * Scholia design tokens
+ *
+ * Paper, ink and rubric. Every colour in the app comes from this list;
+ * components use the Tailwind names (bg-paper, text-ink-2, border-line,
+ * bg-rubric ...) and never a raw hex, so a change here is a change everywhere.
+ *
+ *   paper    the page            surface  cards, inputs, the editor sheet
+ *   sunken   quiet panels        line     hairlines; line-strong for inputs
+ *   ink      text, and neutral selected states; ink-2 secondary; ink-3 hints
+ *   rubric   the one brand colour: the deep red scribes used for headings and
+ *            names in manuscripts ("rubrics"), and Scholia's colour from the
+ *            start. Primary actions, links that matter, quoted Scripture.
+ *            rubric-2 is its hover; rubric-light is for dark backgrounds.
+ *   rubric-soft  the wash behind quoted passages and selected rows
+ *   rubric-tint  the highlighter: references in notes, a highlighted word
+ *
+ * Use rubric for the one thing that matters on a screen; ink does the rest.
+ *
+ * Radii: full for buttons and chips, xl (12px) for inputs and small cards,
+ * 2xl (16px) for cards, 3xl (24px) for panels, 4xl (32px) for landing
+ * sections. Shadows only on things that float (menus, dialogs): shadow-pop.
+ * ------------------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f4f2ec;
+  --surface: #ffffff;
+  --sunken: #eae7df;
+  --line: #e0dcd2;
+  --line-strong: #c9c4b7;
+  --ink: #1a1915;
+  --ink-2: #4c4840;
+  --ink-3: #686358;
+  --rubric: #8f1b38;
+  --rubric-2: #74162e;
+  --rubric-light: #f0a5b8;
+  --rubric-soft: #f9eef1;
+  --rubric-tint: #f6d5dd;
+  --danger: #a3261c;
+  --danger-soft: #fbe9e6;
+  --ok: #2e6a3c;
+  --ok-soft: #e3f0e3;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
   /* The site footer's exact height. Full-height screens subtract it so the
      viewport still adds up to one screen, which keeps every nested `h-full`
      inside the studio resolving against a real height instead of a flex
@@ -13,8 +54,31 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rubric: var(--rubric);
+  --color-rubric-2: var(--rubric-2);
+  --color-rubric-light: var(--rubric-light);
+  --color-rubric-soft: var(--rubric-soft);
+  --color-rubric-tint: var(--rubric-tint);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-read), Georgia, "Times New Roman", serif;
+  --font-hand: var(--font-hand), "Bradley Hand", cursive;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-4xl: 2rem;
+  --shadow-pop: 0 1px 2px rgb(26 25 21 / 0.06), 0 16px 40px -12px rgb(26 25 21 / 0.22);
 }
 
 * {
@@ -22,10 +86,7 @@
 }
 
 html {
-  background:
-    radial-gradient(circle at top left, rgba(174, 33, 68, 0.12), transparent 30%),
-    radial-gradient(circle at top right, rgba(84, 112, 152, 0.08), transparent 28%),
-    linear-gradient(180deg, #f5eef0 0%, #f1eaeb 100%);
+  background: var(--paper);
 }
 
 body {
@@ -34,17 +95,42 @@ body {
      whenever the browser chrome is showing. */
   min-height: 100dvh;
   background: transparent;
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
 }
 
 ::selection {
-  background: rgba(174, 33, 68, 0.2);
+  background: var(--rubric-tint);
+  color: var(--ink);
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+/* A word run over with a highlighter pen: the band sits low and slightly
+   tilted, the way a real marker does, not a flat pill behind the text. */
+.hl {
+  position: relative;
+  white-space: nowrap;
+  isolation: isolate;
+}
+
+.hl::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.5em -0.1em 0.04em -0.1em;
+  border-radius: 0.18em 0.32em 0.22em 0.4em;
+  background: var(--rubric-tint);
+  transform: rotate(-1.2deg) skewX(-6deg);
+}
+
+/* In the base layer, not unlayered: Tailwind v4 puts utilities in a cascade
+   layer, and any unlayered rule beats every layered one. Unlayered, this
+   overrode text-white on every link styled as a button. */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 /* Block note editor ------------------------------------------------------ */
@@ -71,7 +157,7 @@ a {
 .scholia-blocks {
   min-height: 100%;
   padding-bottom: 30vh; /* room to click below the last block */
-  color: #241d17;
+  color: var(--ink);
   font-size: 1em;
   line-height: 1.75;
   outline: none;
@@ -89,9 +175,9 @@ a {
 .scholia-blocks h1,
 .scholia-blocks h2,
 .scholia-blocks h3 {
-  color: #17120e;
+  color: var(--ink);
   font-weight: 650;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   line-height: 1.3;
 }
 
@@ -107,7 +193,7 @@ a {
 
 .scholia-blocks ul { list-style: disc; }
 .scholia-blocks ol { list-style: decimal; }
-.scholia-blocks li::marker { color: #892a42; }
+.scholia-blocks li::marker { color: var(--ink-3); }
 .scholia-blocks li + li { margin-top: 0.15rem; }
 
 .scholia-blocks ul[data-type="taskList"] {
@@ -135,37 +221,39 @@ a {
   width: 1rem;
   height: 1rem;
   cursor: pointer;
-  accent-color: #8f1b38;
+  accent-color: var(--ink);
 }
 
 .scholia-blocks ul[data-type="taskList"] li[data-checked="true"] > div {
-  color: #a09488;
+  color: var(--ink-3);
   text-decoration: line-through;
 }
 
 .scholia-blocks blockquote:not(.verse-quote) {
   margin: 0.75rem 0;
-  border-left: 3px solid #241d17;
+  border-left: 2px solid var(--line-strong);
   padding-left: 1rem;
-  color: #3e352c;
+  color: var(--ink-2);
+  font-family: var(--font-serif);
+  font-size: 1.05em;
 }
 
 .scholia-blocks hr {
   margin: 1.25rem 0;
   border: 0;
-  border-top: 1px solid rgba(0, 0, 0, 0.1);
+  border-top: 1px solid var(--line);
 }
 
 .scholia-blocks hr.ProseMirror-selectednode {
-  border-top-color: #8f1b38;
+  border-top-color: var(--ink);
 }
 
 .scholia-blocks code {
   border-radius: 5px;
-  background: #f6f2f3;
+  background: var(--sunken);
   padding: 0.1rem 0.35rem;
-  color: #892a42;
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  color: var(--ink);
+  font-family: var(--font-mono);
   font-size: 0.87em;
 }
 
@@ -173,7 +261,7 @@ a {
   margin: 0.75rem 0;
   overflow-x: auto;
   border-radius: 10px;
-  background: #f6f2f3;
+  background: var(--sunken);
   padding: 0.9rem 1rem;
   font-size: 0.87em;
   line-height: 1.6;
@@ -182,13 +270,13 @@ a {
 .scholia-blocks pre code {
   background: none;
   padding: 0;
-  color: #3c332a;
+  color: var(--ink-2);
 }
 
 .scholia-blocks a {
-  color: #892a42;
+  color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: rgba(137, 42, 66, 0.35);
+  text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
 }
 
@@ -207,7 +295,7 @@ a {
   content: attr(data-placeholder);
   float: left;
   height: 0;
-  color: #b2a7a9;
+  color: #a8a397;
   pointer-events: none;
 }
 
@@ -245,49 +333,50 @@ a {
   min-width: 0;
 }
 
-.scholia-blocks .callout-note { background: #f9eef1; border-color: #f1d7dd; }
-.scholia-blocks .callout-note .callout-icon { background: #f1d7dd; color: #8f1b38; }
-.scholia-blocks .callout-insight { background: #fdf6dc; border-color: #f3e6ae; }
-.scholia-blocks .callout-insight .callout-icon { background: #f3e6ae; color: #7a5d0b; }
-.scholia-blocks .callout-question { background: #edf3fa; border-color: #d3e2f2; }
-.scholia-blocks .callout-question .callout-icon { background: #d3e2f2; color: #2c5a8a; }
-.scholia-blocks .callout-application { background: #edf6eb; border-color: #d3e8cf; }
-.scholia-blocks .callout-application .callout-icon { background: #d3e8cf; color: #3d6b34; }
+.scholia-blocks .callout-note { background: var(--sunken); border-color: var(--line); }
+.scholia-blocks .callout-note .callout-icon { background: var(--ink); color: var(--paper); }
+.scholia-blocks .callout-insight { background: #fbf6dd; border-color: #eee2a8; }
+.scholia-blocks .callout-insight .callout-icon { background: #eee2a8; color: #6b5208; }
+.scholia-blocks .callout-question { background: #ecf1f7; border-color: #d5dfeb; }
+.scholia-blocks .callout-question .callout-icon { background: #d5dfeb; color: #2c4f78; }
+.scholia-blocks .callout-application { background: var(--ok-soft); border-color: #cfe3cf; }
+.scholia-blocks .callout-application .callout-icon { background: #cfe3cf; color: var(--ok); }
 
-/* Quoted passages */
+/* Quoted passages: Scripture is set in the reading serif, on a faint
+   rubric wash, with a rubric rule down the margin and a rubric label. */
 .scholia-blocks .verse-quote {
   position: relative;
-  margin: 1rem 0;
-  border-left: 3px solid #8f1b38;
+  margin: 1.1rem 0;
+  border-left: 2px solid var(--rubric);
   border-radius: 0 12px 12px 0;
-  background: linear-gradient(90deg, #f9eef1 0%, #fdf8f9 100%);
-  padding: 0.9rem 1.15rem 1rem;
-  color: #2e2317;
+  background: var(--rubric-soft);
+  padding: 0.9rem 1.2rem 1rem;
+  color: var(--ink);
 }
 
 .scholia-blocks .verse-quote-reference {
   display: block;
-  margin-bottom: 0.3rem;
-  color: #8f1b38;
-  font-size: 0.72em;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+  color: var(--rubric);
+  font-family: var(--font-sans);
+  font-size: 0.78em;
+  font-weight: 650;
+  letter-spacing: 0.01em;
   user-select: none;
 }
 
 .scholia-blocks .verse-quote-text {
   display: block;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.08em;
-  line-height: 1.8;
+  font-family: var(--font-serif);
+  font-size: 1.12em;
+  line-height: 1.7;
 }
 
 .scholia-blocks .verse-quote-number {
   margin-right: 0.2rem;
-  color: #8f1b38;
-  font-family: var(--font-geist-sans), sans-serif;
-  font-size: 0.62em;
+  color: var(--rubric);
+  font-family: var(--font-sans);
+  font-size: 0.6em;
   font-weight: 700;
 }
 
@@ -305,12 +394,12 @@ a {
 
 .ProseMirror-selectednode:not(hr) {
   border-radius: 8px;
-  outline: 2px solid rgba(143, 27, 56, 0.25);
+  outline: 2px solid var(--rubric-tint);
 }
 
 .scholia-blocks .ProseMirror-dropcursor,
 .ProseMirror-dropcursor {
-  background-color: #8f1b38 !important;
+  background-color: var(--ink) !important;
 }
 
 .structured-text p {
@@ -324,7 +413,7 @@ a {
 
 .structured-text .structured-reference {
   display: inline-block;
-  color: #831933;
+  color: var(--rubric);
   font-size: 0.68em;
   font-weight: 700;
   vertical-align: super;
@@ -333,7 +422,7 @@ a {
 
 .structured-text .structured-reference-separator {
   display: inline-block;
-  color: #831933;
+  color: var(--rubric);
   font-size: 0.68em;
   font-weight: 700;
   vertical-align: super;
@@ -345,14 +434,14 @@ a {
    Tailwind utility on any element inside always wins, which is what lets the
    credits page drop styled cards into the middle of running prose. */
 :where(.legal-prose) {
-  color: #443b31;
+  color: var(--ink-2);
   font-size: 0.95rem;
   line-height: 1.75;
 }
 
 :where(.legal-prose) h2 {
   margin-bottom: 0.6rem;
-  color: #1d1813;
+  color: var(--ink);
   font-size: 1.05rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -360,7 +449,7 @@ a {
 
 :where(.legal-prose) h3 {
   margin: 1.1rem 0 0.4rem;
-  color: #1d1813;
+  color: var(--ink);
   font-size: 0.95rem;
   font-weight: 600;
 }
@@ -382,20 +471,21 @@ a {
 }
 
 :where(.legal-prose) strong {
-  color: #1d1813;
+  color: var(--ink);
   font-weight: 600;
 }
 
 :where(.legal-prose) a {
-  color: #892a42;
+  color: var(--ink);
   font-weight: 500;
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
   transition: color 120ms ease;
 }
 
 :where(.legal-prose) a:hover {
-  color: #8f1b38;
+  text-decoration-color: var(--ink);
 }
 /* ---------------------------------------------------------------------------
  * Block comments
@@ -404,15 +494,15 @@ a {
 /* A block with open threads gets a soft gutter line; the one whose threads
    are open in the panel is tinted as well. */
 .scholia-blocks > .has-comments {
-  box-shadow: inset 3px 0 0 #e8b0be;
+  box-shadow: inset 2px 0 0 var(--line-strong);
   border-radius: 4px;
   padding-left: 0.6rem;
   margin-left: -0.6rem;
 }
 
 .scholia-blocks > .comment-active {
-  background-color: #fdf1f4;
-  box-shadow: inset 3px 0 0 #b4235a;
+  background-color: var(--rubric-soft);
+  box-shadow: inset 2px 0 0 var(--rubric);
 }
 
 /* The count bubble is a widget placed just before its block. Absolute
@@ -427,17 +517,17 @@ a {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  border: 1px solid #e8b0be;
-  background: #fff;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
   padding: 0 0.35rem;
   font: 600 11px/1 var(--font-sans, system-ui), sans-serif;
-  color: #841c36;
+  color: var(--ink);
   cursor: pointer;
   transition: background-color 120ms ease;
 }
 
 .comment-bubble:hover {
-  background: #f6e2e7;
+  background: var(--rubric-tint);
 }
 
 @media (min-width: 640px) {
@@ -476,4 +566,81 @@ a {
   color: #fff;
   white-space: nowrap;
   user-select: none;
+}
+
+/* Read-only note views: Preach mode and published pages ------------------- */
+
+.present-blocks,
+.public-blocks {
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+.present-blocks .callout-icon,
+.public-blocks .callout-icon {
+  user-select: none;
+}
+
+/* Preach mode, dark: warm black, never pure; rubric lightens to stay legible. */
+.present-dark .scholia-blocks { color: #e8e5dc; }
+.present-dark .scholia-blocks h1,
+.present-dark .scholia-blocks h2,
+.present-dark .scholia-blocks h3 { color: #f7f5ef; }
+.present-dark .scholia-blocks .verse-quote { background: #2a1f20; border-color: var(--rubric-light); color: #f1efe7; }
+.present-dark .scholia-blocks .verse-quote-reference,
+.present-dark .scholia-blocks .verse-quote-number { color: var(--rubric-light); }
+.present-dark .scholia-blocks .callout { background: #201f1b; border-color: #34322b; }
+.present-dark .scholia-blocks .callout-icon { background: #34322b; color: #ece8dc; }
+.present-dark .scholia-blocks blockquote:not(.verse-quote) { color: #c9c5b9; border-color: #4a473e; }
+.present-dark .scholia-blocks mark { color: var(--ink); }
+.present-dark .scholia-blocks a { color: var(--rubric-light); }
+.present-dark .scholia-blocks li::marker { color: #8e897c; }
+.present-dark .scholia-blocks code,
+.present-dark .scholia-blocks pre { background: #26251f; color: #e8e5dc; }
+
+/* References in a published note's prose: underlined in the rubric tint,
+   filled in on hover, like running a marker over them. */
+.public-ref {
+  display: inline;
+  padding: 0 0.1em;
+  border-radius: 0.2em;
+  background: linear-gradient(var(--rubric-tint), var(--rubric-tint)) no-repeat 0 100% / 100% 0.32em;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-size 160ms ease;
+}
+
+.public-ref:hover,
+.public-ref:focus-visible {
+  background-size: 100% 100%;
+  outline: none;
+}
+
+@media print {
+  html, body { background: #fff !important; }
+  footer { display: none !important; }
+}
+
+/* A published note reads like an article: the reading serif for the prose,
+   the interface face for headings and quote labels. */
+.public-article .scholia-blocks {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  line-height: 1.75;
+}
+
+.public-article .scholia-blocks h1,
+.public-article .scholia-blocks h2,
+.public-article .scholia-blocks h3,
+.public-article .scholia-blocks .callout-body {
+  font-family: var(--font-sans);
+}
+
+.public-article .scholia-blocks .callout-body {
+  font-size: 0.9em;
+}
+
+.public-article .scholia-blocks > * + * {
+  margin-top: 0.8rem;
 }

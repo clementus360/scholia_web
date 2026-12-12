@@ -69,6 +69,12 @@ export type Note = {
   role?: NoteRole;
   /** Set only on notes shared with the caller. */
   owner_name?: string;
+  /** A single folder (or sermon series) name; empty when unfiled. */
+  folder?: string;
+  /** Lower-case labels. */
+  tags?: string[];
+  /** True while the note has a public, read-only page. */
+  published?: boolean;
   /** RFC 3339. */
   created_at?: string;
   /** RFC 3339. */
@@ -475,6 +481,11 @@ export type LocalNote = {
   content: string;
   verseIds: string[];
   excerpt: string;
+  /** Folder or sermon series; empty when unfiled. */
+  folder: string;
+  tags: string[];
+  /** True while the note has a public, read-only page. */
+  published: boolean;
   pinned?: boolean;
   referenceHint?: string;
 };
@@ -512,6 +523,54 @@ export type SharingState = {
   members: NoteMember[];
   invites: NoteInvite[];
   link: ShareLink | null;
+  /** The note's public page, when it has one. */
+  publication?: Publication | null;
+};
+
+export type Publication = {
+  token: string;
+  /** RFC 3339. */
+  published_at: string;
+};
+
+/** A published note as anyone with its link sees it, from `GET /public/notes/{token}`. */
+export type PublicNote = {
+  title: string;
+  /** Editor HTML. Sanitize before rendering. */
+  content: string;
+  owner_name: string;
+  verse_ids: string[];
+  /** RFC 3339. */
+  published_at: string;
+  /** RFC 3339. */
+  updated_at: string;
+};
+
+/* -------------------------------------------------------------------------- */
+/* Translations and reading                                                   */
+/* -------------------------------------------------------------------------- */
+
+export type Translation = {
+  id: string;
+  name: string;
+  /** BCP 47 language code, e.g. "en" or "fr". */
+  language: string;
+  license: string;
+};
+
+/** A passage's text in one translation. */
+export type Passage = {
+  reference: string;
+  translation: string;
+  verses: NormalizedVerse[];
+};
+
+/** A whole chapter, for the reader. */
+export type ChapterText = Passage & {
+  book: string;
+  chapter: number;
+  /** Chapters in the book, when the API says. */
+  chapterCount: number | null;
 };
 
 export type NoteComment = {

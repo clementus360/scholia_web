@@ -20,6 +20,7 @@ import type {
   NoteComment,
   NoteRole,
   Principal,
+  Publication,
   ShareableRole,
   SharingState,
 } from "@/lib/types";
@@ -31,6 +32,16 @@ type NotePayload = {
   main_reference: string;
   content: string;
   verse_ids: string[];
+  folder?: string;
+  tags?: string[];
+};
+
+/** What a new note starts with; a blank note when omitted. */
+export type NewNoteSeed = {
+  title?: string;
+  content?: string;
+  folder?: string;
+  tags?: string[];
 };
 
 /**
@@ -79,7 +90,7 @@ export async function revokeApiKey(keyId: string): Promise<void> {
 }
 
 export async function fetchNotes(): Promise<LocalNote[]> {
-  const response = await apiFetch<NotesData>("/notes?limit=100&offset=0");
+  const response = await apiFetch<NotesData>("/notes?limit=500&offset=0");
   const notes = (response.data ?? []).map(mapNoteToLocal);
 
   return notes.sort((left, right) => {
@@ -87,12 +98,14 @@ export async function fetchNotes(): Promise<LocalNote[]> {
   });
 }
 
-export async function createNote(): Promise<LocalNote> {
+export async function createNote(seed: NewNoteSeed = {}): Promise<LocalNote> {
   const payload: NotePayload = {
-    title: "Untitled Note",
+    title: seed.title?.trim() || "Untitled Note",
     main_reference: "",
-    content: "",
+    content: seed.content ?? "",
     verse_ids: [],
+    folder: seed.folder ?? "",
+    tags: seed.tags ?? [],
   };
 
   const response = await apiFetch<Note>("/notes", {
@@ -113,6 +126,8 @@ export async function updateNote(note: LocalNote): Promise<LocalNote> {
     main_reference: note.referenceHint ?? note.verseIds[0] ?? "",
     content: note.content,
     verse_ids: note.verseIds,
+    folder: note.folder,
+    tags: note.tags,
   };
 
   const response = await apiFetch<Note>(`/notes/${note.id}`, {
@@ -235,6 +250,19 @@ export async function joinShareLink(token: string): Promise<LocalNote> {
   return mapNoteToLocal(requireData(response));
 }
 
+/** Gives the note a public, read-only page, or returns the one it has. */
+export async function publishNote(noteId: number): Promise<Publication> {
+  return requireData(await apiFetch<Publication>(`/notes/${noteId}/publication`, { method: "PUT" }));
+}
+
+export async function unpublishNote(noteId: number): Promise<void> {
+  await apiFetch<unknown>(`/notes/${noteId}/publication`, { method: "DELETE" });
+}
+
+export function publicNoteUrl(token: string): string {
+  return new URL(`/p/${encodeURIComponent(token)}`, window.location.origin).toString();
+}
+
 export function shareLinkUrl(token: string): string {
   return new URL(`/shared/${encodeURIComponent(token)}`, window.location.origin).toString();
 }
@@ -338,6 +366,9 @@ function mapNoteToLocal(note: Note): LocalNote {
     content: note.content,
     verseIds: note.verse_ids ?? [],
     excerpt: makeExcerpt(note.content),
+    folder: note.folder ?? "",
+    tags: note.tags ?? [],
+    published: Boolean(note.published),
     referenceHint: note.main_reference,
   };
 }

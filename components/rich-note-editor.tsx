@@ -27,7 +27,8 @@ import { SlashMenu } from "@/components/editor/slash-menu";
 import type { SlashMenuHandle, SlashMenuState } from "@/components/editor/slash-menu";
 import { normalizeNoteHtml } from "@/lib/editor";
 import { isNoteFullWidth, setNoteFullWidth } from "@/lib/note-preferences";
-import type { NormalizedVerseContext } from "@/lib/types";
+import { PassageDialog } from "@/components/editor/passage-dialog";
+import type { QuoteSource } from "@/components/editor/passage-dialog";
 
 type RichNoteEditorProps = {
   noteId: number;
@@ -37,8 +38,12 @@ type RichNoteEditorProps = {
   onBlur: () => void;
   onSelectVerse: (verseId: string | null) => void;
   selectedVerseLabel: string | null;
-  verseContext: NormalizedVerseContext | null;
-  onInsertVerseQuote: (contentHtml: string, plainText: string) => void;
+  /** The passage "Insert quote" uses: the open verse, in the chosen translation. */
+  quoteSource: QuoteSource | null;
+  onInsertVerseQuote: (contentHtml: string, plainText: string, source: QuoteSource) => void;
+  /** The translation passages are looked up in. */
+  translation: string;
+  onTranslationChange: (id: string) => void;
   /**
    * The note's live document. When set, it is the source of the content and
    * `content` is ignored; when null, the editor works on `content` alone.
@@ -141,7 +146,7 @@ const BASE_SLASH_ITEMS: SlashItem[] = [
     id: "todo",
     title: "To-do list",
     description: "Track things to do",
-    icon: "☐",
+    icon: "[ ]",
     keywords: ["task", "check", "checkbox", "todo"],
     run: blockCommand((editor) => editor.chain().focus().toggleTaskList().run()),
   },
@@ -159,7 +164,7 @@ const BASE_SLASH_ITEMS: SlashItem[] = [
     id: "quote",
     title: "Quote",
     description: "Quote someone else",
-    icon: "❝",
+    icon: "“",
     keywords: ["blockquote", "citation"],
     run: blockCommand((editor) => editor.chain().focus().toggleBlockquote().run()),
   },
@@ -195,8 +200,10 @@ export function RichNoteEditor({
   onBlur,
   onSelectVerse,
   selectedVerseLabel,
-  verseContext,
+  quoteSource,
   onInsertVerseQuote,
+  translation,
+  onTranslationChange,
   collab,
   collabUser,
   editable,
@@ -209,7 +216,10 @@ export function RichNoteEditor({
   const onBlurRef = useRef(onBlur);
   const onSelectVerseRef = useRef(onSelectVerse);
   const selectedVerseLabelRef = useRef(selectedVerseLabel);
-  const verseContextRef = useRef(verseContext);
+  const quoteSourceRef = useRef(quoteSource);
+  const [isPassageDialogOpen, setIsPassageDialogOpen] = useState(false);
+  // Where the "/" command was typed, so the looked-up passage lands there.
+  const passageInsertAtRef = useRef<number | null>(null);
   const onInsertVerseQuoteRef = useRef(onInsertVerseQuote);
   const commentMarkersRef = useRef(commentMarkers);
   const onOpenBlockCommentsRef = useRef(onOpenBlockComments);
@@ -234,31 +244,47 @@ export function RichNoteEditor({
     onBlurRef.current = onBlur;
     onSelectVerseRef.current = onSelectVerse;
     selectedVerseLabelRef.current = selectedVerseLabel;
-    verseContextRef.current = verseContext;
+    quoteSourceRef.current = quoteSource;
     onInsertVerseQuoteRef.current = onInsertVerseQuote;
     onOpenBlockCommentsRef.current = onOpenBlockComments;
     onBlocksChangeRef.current = onBlocksChange;
-  }, [onChange, onBlur, onSelectVerse, selectedVerseLabel, verseContext, onInsertVerseQuote, onOpenBlockComments, onBlocksChange]);
+  }, [onChange, onBlur, onSelectVerse, selectedVerseLabel, quoteSource, onInsertVerseQuote, onOpenBlockComments, onBlocksChange]);
 
   // Built once per mount: the studio remounts the editor whenever the note or
   // its collaboration mode changes, and anything that changes between renders
   // is read through the refs above.
   const extensions = useMemo(() => {
-    const insertQuote = (editor: Editor) =>
-      insertVerseQuote(editor, selectedVerseLabelRef.current, verseContextRef.current, (html, text) => {
+    const insertQuote = (editor: Editor) => {
+      const source = quoteSourceRef.current;
+      if (!source) return false;
+      return insertVerseQuote(editor, source, (html, text) => {
         lastEmittedRef.current = html;
-        onInsertVerseQuoteRef.current(html, text);
+        onInsertVerseQuoteRef.current(html, text, source);
       });
+    };
 
     const verseQuoteItem: SlashItem = {
       id: "verse",
-      title: "Verse quote",
-      description: "Quote the verse open in the sidebar",
-      icon: "✝",
-      keywords: ["verse", "scripture", "bible", "passage"],
+      title: "Quote open verse",
+      description: "Quote the passage open in the study panel",
+      icon: "“”",
+      keywords: ["verse", "scripture", "bible", "quote"],
       run: (editor, range) => {
         editor.chain().focus().deleteRange(range).run();
         insertQuote(editor);
+      },
+    };
+
+    const passageItem: SlashItem = {
+      id: "passage",
+      title: "Scripture passage",
+      description: "Look up any verse or range and quote it",
+      icon: "1:1",
+      keywords: ["verse", "scripture", "bible", "passage", "lookup", "reference"],
+      run: (editor, range) => {
+        editor.chain().focus().deleteRange(range).run();
+        passageInsertAtRef.current = editor.state.selection.from;
+        setIsPassageDialogOpen(true);
       },
     };
 
@@ -272,7 +298,7 @@ export function RichNoteEditor({
           }),
           CollaborationCaret.configure({
             provider: collab,
-            user: collabUser ?? { name: "Someone", color: "#8f1b38" },
+            user: collabUser ?? { name: "Someone", color: "#1a1915" },
           }),
         ]
       : [];
@@ -305,7 +331,9 @@ export function RichNoteEditor({
           char: "/",
           command: ({ editor, range, props }) => props.run(editor, range),
           items: ({ query }) => {
-            const items = selectedVerseLabelRef.current ? [verseQuoteItem, ...BASE_SLASH_ITEMS] : BASE_SLASH_ITEMS;
+            const items = quoteSourceRef.current
+              ? [passageItem, verseQuoteItem, ...BASE_SLASH_ITEMS]
+              : [passageItem, ...BASE_SLASH_ITEMS];
             return items.filter((item) => matchesQuery(item, query));
           },
           render: () => ({
@@ -397,12 +425,27 @@ export function RichNoteEditor({
   }, [collab, content, editor]);
 
   useEffect(() => {
-    if (!insertQuoteSignal || !editor || !editor.isEditable) return;
-    insertVerseQuote(editor, selectedVerseLabelRef.current, verseContextRef.current, (html, text) => {
+    const source = quoteSourceRef.current;
+    if (!insertQuoteSignal || !editor || !editor.isEditable || !source) return;
+    insertVerseQuote(editor, source, (html, text) => {
       lastEmittedRef.current = html;
-      onInsertVerseQuoteRef.current(html, text);
+      onInsertVerseQuoteRef.current(html, text, source);
     });
   }, [insertQuoteSignal, editor]);
+
+  const insertLookedUpPassage = (source: QuoteSource) => {
+    setIsPassageDialogOpen(false);
+    if (!editor || !editor.isEditable) return;
+    const at = passageInsertAtRef.current;
+    passageInsertAtRef.current = null;
+    if (at !== null && at <= editor.state.doc.content.size) {
+      editor.commands.setTextSelection(at);
+    }
+    insertVerseQuote(editor, source, (html, text) => {
+      lastEmittedRef.current = html;
+      onInsertVerseQuoteRef.current(html, text, source);
+    });
+  };
 
   const addBlockBelow = () => {
     const target = hoveredBlockRef.current;
@@ -432,15 +475,15 @@ export function RichNoteEditor({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex min-h-0 flex-1 flex-col rounded-[28px] border border-black/6 bg-white shadow-[0_12px_32px_rgba(26,20,14,0.05)]">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-black/6 px-5 py-3 text-xs text-[#8e8478]">
+      <div className="flex min-h-0 flex-1 flex-col rounded-3xl border border-line bg-surface">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3 text-xs text-ink-3">
           {editable ? (
             <>
               <span>
-                <kbd className="rounded border border-black/10 bg-[#f6f2f3] px-1 font-sans text-[11px]">/</kbd> for blocks
+                <kbd className="rounded border border-line-strong bg-sunken px-1 font-sans text-[11px]">/</kbd> for blocks
               </span>
               <span>Select text to highlight{onCommentBlock ? " or comment" : ""}</span>
-              <span>References like John 3:16 are highlighted and open in the sidebar</span>
+              <span>References like John 3:16 open in the study panel</span>
             </>
           ) : (
             <span>
@@ -454,8 +497,8 @@ export function RichNoteEditor({
             title={isFullWidth ? "Use a readable column width" : "Let the text use the full width"}
             className={`ml-auto hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium transition lg:inline-flex ${
               isFullWidth
-                ? "border-[#e8b0be] bg-[#f6e2e7] text-[#681429]"
-                : "border-black/8 bg-white text-[#7b6d5c] hover:bg-[#f6f2f3]"
+                ? "border-line-strong bg-rubric-soft text-ink"
+                : "border-line bg-surface text-ink-3 hover:bg-sunken"
             }`}
           >
             <WidthIcon expanded={isFullWidth} />
@@ -477,13 +520,13 @@ export function RichNoteEditor({
                     hoveredBlockRef.current = node ? { node, pos } : null;
                   }}
                 >
-                  <div className="flex items-center gap-0.5 pr-1.5 text-[#b2a7a9]">
+                  <div className="flex items-center gap-0.5 pr-1.5 text-ink-3">
                     <button
                       type="button"
                       aria-label="Add a block below"
                       title="Add a block below"
                       onClick={addBlockBelow}
-                      className="flex h-6 w-6 items-center justify-center rounded-md transition hover:bg-[#f6f2f3] hover:text-[#5e5449]"
+                      className="flex h-6 w-6 items-center justify-center rounded-md transition hover:bg-sunken hover:text-ink-2"
                     >
                       <PlusIcon />
                     </button>
@@ -493,7 +536,7 @@ export function RichNoteEditor({
                         aria-label="Comment on this block"
                         title="Comment on this block"
                         onClick={commentOnHoveredBlock}
-                        className="flex h-6 w-6 items-center justify-center rounded-md transition hover:bg-[#f6f2f3] hover:text-[#5e5449]"
+                        className="flex h-6 w-6 items-center justify-center rounded-md transition hover:bg-sunken hover:text-ink-2"
                       >
                         <CommentIcon />
                       </button>
@@ -501,7 +544,7 @@ export function RichNoteEditor({
                     <span
                       aria-label="Drag to move"
                       title="Drag to move"
-                      className="flex h-6 w-5 cursor-grab items-center justify-center rounded-md transition hover:bg-[#f6f2f3] hover:text-[#5e5449] active:cursor-grabbing"
+                      className="flex h-6 w-5 cursor-grab items-center justify-center rounded-md transition hover:bg-sunken hover:text-ink-2 active:cursor-grabbing"
                     >
                       <GripIcon />
                     </span>
@@ -516,6 +559,19 @@ export function RichNoteEditor({
       </div>
 
       {slashMenu ? <SlashMenu ref={slashMenuRef} {...slashMenu} /> : null}
+
+      {isPassageDialogOpen ? (
+        <PassageDialog
+          initialTranslation={translation}
+          onTranslationChange={onTranslationChange}
+          onInsert={insertLookedUpPassage}
+          onClose={() => {
+            setIsPassageDialogOpen(false);
+            passageInsertAtRef.current = null;
+            editor?.commands.focus();
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -527,13 +583,12 @@ export function RichNoteEditor({
  */
 function insertVerseQuote(
   editor: Editor,
-  label: string | null,
-  context: NormalizedVerseContext | null,
+  source: QuoteSource,
   onInserted: (html: string, plainText: string) => void,
 ): boolean {
-  if (!label || !context || context.verses.length === 0) return false;
+  const { label, verses } = source;
+  if (!label || verses.length === 0) return false;
 
-  const { verses } = context;
   const quoteContent: JSONContent[] =
     verses.length === 1
       ? [{ type: "text", text: verses[0].text }]
@@ -544,7 +599,7 @@ function insertVerseQuote(
 
   const quote: JSONContent = {
     type: "verseQuote",
-    attrs: { label, osisId: context.requestedOsisId },
+    attrs: { label, osisId: source.osisId },
     content: quoteContent,
   };
 
@@ -605,7 +660,7 @@ function SelectionToolbar({
         if (!current.isEditable) return Boolean(onComment);
         return !current.isActive("codeBlock") && !current.isActive("verseQuote");
       }}
-      className="flex items-center gap-0.5 rounded-xl border border-black/8 bg-white p-1 shadow-[0_12px_32px_rgba(47,16,23,0.16)]"
+      className="flex items-center gap-0.5 rounded-xl border border-line bg-surface p-1 shadow-pop"
     >
       {onComment ? (
         <>
@@ -617,12 +672,12 @@ function SelectionToolbar({
               const target = selectedBlock(editor);
               if (target) onComment(target);
             }}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-[#3c332a] transition hover:bg-[#f6f2f3]"
+            className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-ink transition hover:bg-sunken"
           >
             <CommentIcon />
             Comment
           </button>
-          {editable ? <span className="mx-1 h-5 w-px bg-black/10" aria-hidden="true" /> : null}
+          {editable ? <span className="mx-1 h-5 w-px bg-sunken" aria-hidden="true" /> : null}
         </>
       ) : null}
 
@@ -635,15 +690,15 @@ function SelectionToolbar({
           aria-pressed={Boolean(state[mark.key])}
           onMouseDown={(event) => event.preventDefault()}
           onClick={mark.run}
-          className={`h-7 min-w-7 rounded-md px-1.5 text-sm text-[#3c332a] transition hover:bg-[#f6f2f3] ${mark.className} ${
-            state[mark.key] ? "bg-[#f1dbe0] text-[#681429]" : ""
+          className={`h-7 min-w-7 rounded-md px-1.5 text-sm text-ink transition hover:bg-sunken ${mark.className} ${
+            state[mark.key] ? "bg-rubric-soft text-ink" : ""
           }`}
         >
           {mark.label}
         </button>
       ))}
 
-      <span className="mx-1 h-5 w-px bg-black/10" aria-hidden="true" />
+      <span className="mx-1 h-5 w-px bg-sunken" aria-hidden="true" />
 
       {HIGHLIGHT_COLORS.map((swatch) => {
         const active = state.highlight === swatch.color;
@@ -661,10 +716,10 @@ function SelectionToolbar({
                 ? editor.chain().focus().unsetHighlight().run()
                 : editor.chain().focus().setHighlight({ color: swatch.color }).run()
             }
-            className="flex h-7 w-7 items-center justify-center rounded-md transition hover:bg-[#f6f2f3]"
+            className="flex h-7 w-7 items-center justify-center rounded-md transition hover:bg-sunken"
           >
             <span
-              className={`h-4 w-4 rounded-full border ${active ? "border-[#681429] ring-2 ring-[#681429]/25" : "border-black/10"}`}
+              className={`h-4 w-4 rounded-full border ${active ? "border-ink ring-2 ring-ink/25" : "border-line-strong"}`}
               style={{ backgroundColor: swatch.color }}
             />
           </button>
@@ -677,7 +732,7 @@ function SelectionToolbar({
           title="Remove highlight"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor.chain().focus().unsetHighlight().run()}
-          className="h-7 rounded-md px-1.5 text-xs text-[#8a7f74] transition hover:bg-[#f6f2f3] hover:text-[#3c332a]"
+          className="h-7 rounded-md px-1.5 text-xs text-ink-3 transition hover:bg-sunken hover:text-ink"
         >
           Clear
         </button>

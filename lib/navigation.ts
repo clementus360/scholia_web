@@ -1,4 +1,4 @@
-export const DEFAULT_SIGNED_IN_PATH = "/";
+export const DEFAULT_SIGNED_IN_PATH = "/notes";
 
 /**
  * Sanitizes a `?next=` value before it is handed to the router.

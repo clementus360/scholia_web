@@ -170,7 +170,7 @@ export default function TermsPage() {
         given the chance to take your notes and leave.
       </LegalCallout>
 
-      <p className="text-sm text-[#6f6458]">
+      <p className="text-sm text-ink-2">
         See also our <Link href="/privacy">Privacy Policy</Link> and the{" "}
         <Link href="/credits">sources and licences</Link> behind the study data.
       </p>

@@ -93,7 +93,7 @@ export const SOURCE_GROUPS: SourceGroup[] = [
   {
     id: "bible-text",
     title: "The biblical text",
-    blurb: "The English text of every verse Scholia shows, quotes and searches.",
+    blurb: "The text of every verse Scholia shows, quotes and searches, in each translation offered.",
     entries: [
       {
         id: "bsb",
@@ -103,7 +103,42 @@ export const SOURCE_GROUPS: SourceGroup[] = [
         license: "public-domain",
         usedFor:
           "Every verse shown in the reader, every verse quoted into a note, and the full-text search index.",
-        note: "The Berean Bible texts were placed into the public domain on 30 April 2023, which is why a free project can carry a modern, readable translation at all.",
+        note: "The Berean Bible texts were placed into the public domain on 30 April 2023, which is why a free project can carry a modern, readable translation at all. The Hebrew and Greek word study is aligned to it.",
+      },
+      {
+        id: "kjv",
+        name: "King James Version (KJV, 1769 text)",
+        steward: "scrollmapper/bible_databases",
+        stewardHref: "https://github.com/scrollmapper/bible_databases",
+        license: "public-domain",
+        usedFor: "Reading and quoting when the KJV is the chosen translation.",
+        note: "Public domain everywhere except the United Kingdom, where the text is under Crown patent.",
+      },
+      {
+        id: "web",
+        name: "World English Bible (WEB)",
+        steward: "eBible.org",
+        stewardHref: "https://ebible.org/web/",
+        license: "public-domain",
+        usedFor: "Reading and quoting when the WEB is the chosen translation.",
+        note: "The text is public domain; \"World English Bible\" is a trademark, and the text is shown unchanged.",
+      },
+      {
+        id: "asv",
+        name: "American Standard Version (ASV, 1901)",
+        steward: "scrollmapper/bible_databases",
+        stewardHref: "https://github.com/scrollmapper/bible_databases",
+        license: "public-domain",
+        usedFor: "Reading and quoting when the ASV is the chosen translation.",
+      },
+      {
+        id: "lsg",
+        name: "Louis Segond (LSG, 1910)",
+        steward: "eBible.org",
+        stewardHref: "https://ebible.org/",
+        license: "public-domain",
+        usedFor: "Reading and quoting in French.",
+        note: "Its verse numbering differs from English Bibles in places (Psalm titles, some chapter breaks). Scholia realigns it to the BSB numbering; a few chapters where that cannot be done reliably are left out.",
       },
     ],
   },

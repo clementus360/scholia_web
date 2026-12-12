@@ -108,9 +108,9 @@ export function SignUpForm() {
 
   return (
     <AuthShell
-      eyebrow="Scholia Access"
-      title="Create your account"
-      description="Anyone can sign up. Your notes stay private to your account."
+      eyebrow="Free for everyone"
+      title="Start writing with Scripture beside you"
+      description="Create an account in seconds. Your notes stay private until you choose to share or publish them."
       footer={
         <p>
           Already have an account? <AuthLink href={signInHref(next)}>Sign in</AuthLink>
@@ -168,5 +168,5 @@ export function SignUpForm() {
 }
 
 function signInHref(next: string): string {
-  return next === "/" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(next)}`;
+  return next === "/notes" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(next)}`;
 }

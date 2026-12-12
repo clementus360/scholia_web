@@ -65,7 +65,7 @@ function CrossReferencesTabComponent({
 
       {groups.map((group) => (
         <ContextCard key={group.book || group.bookName} className="p-4">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">{group.bookName}</p>
+          <p className="text-xs font-medium text-ink-3">{group.bookName}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {group.references.map((reference) => {
               // Unparsed ids cannot be loaded as a passage, so they are shown
@@ -74,7 +74,7 @@ function CrossReferencesTabComponent({
                 return (
                   <span
                     key={reference.osisId}
-                    className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#764a55]"
+                    className="rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink-2"
                   >
                     {reference.label}
                   </span>
@@ -87,7 +87,7 @@ function CrossReferencesTabComponent({
                   type="button"
                   onClick={() => onSelectReference(reference.osisId)}
                   title={`Load ${reference.label}`}
-                  className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#764a55] transition hover:bg-[#8f1b38] hover:text-white"
+                  className="rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 transition hover:bg-ink hover:text-white"
                 >
                   {reference.label}
                 </button>

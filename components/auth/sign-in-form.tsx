@@ -125,9 +125,9 @@ export function SignInForm() {
 
   return (
     <AuthShell
-      eyebrow="Scholia Access"
-      title="Sign in"
-      description="Your notes stay private to your account."
+      eyebrow="Welcome back"
+      title="Sign in to Scholia"
+      description="Pick up your sermons and studies where you left them."
       footer={
         <div className="space-y-2">
           <p>
@@ -181,7 +181,7 @@ export function SignInForm() {
           type="button"
           onClick={() => void handleResendConfirmation()}
           disabled={isBusy || !email.trim()}
-          className="mt-3 text-sm font-semibold text-[#892a42] transition hover:text-[#8f1b38] disabled:cursor-not-allowed disabled:text-[#a49a8e]"
+          className="mt-3 text-sm font-semibold text-ink transition hover:text-ink disabled:cursor-not-allowed disabled:text-ink-3"
         >
           {pending === "resend" ? "Sending..." : "Resend confirmation email"}
         </button>
@@ -193,7 +193,7 @@ export function SignInForm() {
 }
 
 function signUpHref(next: string): string {
-  return next === "/" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`;
+  return next === "/notes" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`;
 }
 
 function isEmailNotConfirmed(error: AuthError): boolean {

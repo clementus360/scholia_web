@@ -57,14 +57,14 @@ export default function CreditsPage() {
         </p>
         <dl className="mt-4 space-y-4">
           {Object.entries(LICENSES).map(([id, license]) => (
-            <div key={id} className="rounded-2xl border border-black/8 bg-white px-4 py-3.5">
-              <dt className="text-sm font-semibold text-[#1d1813]">
+            <div key={id} className="rounded-2xl border border-line bg-surface px-4 py-3.5">
+              <dt className="text-sm font-semibold text-ink">
                 {license.href ? (
                   <a
                     href={license.href}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="text-[#892a42] underline underline-offset-2 transition hover:text-[#8f1b38]"
+                    className="text-ink underline underline-offset-2 transition hover:text-ink"
                   >
                     {license.label}
                   </a>
@@ -72,7 +72,7 @@ export default function CreditsPage() {
                   license.label
                 )}
               </dt>
-              <dd className="mt-1.5 text-sm leading-6 text-[#5f564b]">{license.blurb}</dd>
+              <dd className="mt-1.5 text-sm leading-6 text-ink-2">{license.blurb}</dd>
             </div>
           ))}
         </dl>
@@ -138,7 +138,7 @@ export default function CreditsPage() {
         this page. They published open data; this is one of the things built with it.
       </LegalCallout>
 
-      <p className="text-sm text-[#6f6458]">
+      <p className="text-sm text-ink-2">
         See also our <Link href="/privacy">Privacy Policy</Link> and{" "}
         <Link href="/terms">Terms of Use</Link>.
       </p>
@@ -150,32 +150,32 @@ function SourceCard({ entry }: { entry: SourceEntry }) {
   const license = LICENSES[entry.license];
 
   return (
-    <article className="rounded-2xl border border-black/8 bg-white px-4 py-3.5">
+    <article className="rounded-2xl border border-line bg-surface px-4 py-3.5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <h3 className="text-sm font-semibold text-[#1d1813]">{entry.name}</h3>
-        <span className="shrink-0 rounded-full border border-[#e1cdd2] bg-[#fcf4f6] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#841c36]">
+        <h3 className="text-sm font-semibold text-ink">{entry.name}</h3>
+        <span className="shrink-0 rounded-full border border-line-strong bg-paper px-2.5 py-0.5 text-[11px] font-semibold text-ink">
           {license.label}
         </span>
       </div>
 
-      <p className="mt-1.5 text-sm text-[#5f564b]">
+      <p className="mt-1.5 text-sm text-ink-2">
         By{" "}
         <a
           href={entry.stewardHref}
           target="_blank"
           rel="noreferrer noopener"
-          className="font-medium text-[#892a42] underline underline-offset-2 transition hover:text-[#8f1b38]"
+          className="font-medium text-ink underline underline-offset-2 transition hover:text-ink"
         >
           {entry.steward}
         </a>
       </p>
 
-      <p className="mt-2 text-sm leading-6 text-[#5f564b]">
-        <span className="font-semibold text-[#3c332a]">Used for:</span> {entry.usedFor}
+      <p className="mt-2 text-sm leading-6 text-ink-2">
+        <span className="font-semibold text-ink">Used for:</span> {entry.usedFor}
       </p>
 
       {entry.note ? (
-        <p className="mt-2 text-sm leading-6 text-[#7d7367]">{entry.note}</p>
+        <p className="mt-2 text-sm leading-6 text-ink-3">{entry.note}</p>
       ) : null}
     </article>
   );

@@ -168,7 +168,7 @@ function InteractiveVerseLinesComponent({
       <div className="space-y-3">
         {verses.map((verse) => (
           <p key={verse.id}>
-            <span className="mr-2 align-top text-[0.72rem] font-semibold text-[#931c3a]">{verse.verse}</span>
+            <span className="mr-2 align-top text-[0.72rem] font-semibold text-ink">{verse.verse}</span>
             {(segmentsByVerse.get(verse.id) ?? []).map((segment, index) => {
               const { token } = segment;
 
@@ -193,8 +193,8 @@ function InteractiveVerseLinesComponent({
                   onFocus={(event) => handleEnter(token, event.currentTarget)}
                   onBlur={handleLeave}
                   onClick={(event) => handleClick(token, event.currentTarget)}
-                  className={`inline cursor-pointer rounded-[4px] px-[1px] text-left underline decoration-dotted decoration-[#8f1b38]/45 underline-offset-[5px] transition-colors hover:bg-[#8f1b38]/12 hover:decoration-[#8f1b38] focus-visible:outline-2 focus-visible:outline-[#8f1b38] ${
-                    isActive ? "bg-[#8f1b38]/15 decoration-[#8f1b38]" : ""
+                  className={`inline cursor-pointer rounded-md px-[1px] text-left underline decoration-dotted decoration-ink/45 underline-offset-[5px] transition-colors hover:bg-ink/12 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-ink ${
+                    isActive ? "bg-ink/15 decoration-ink" : ""
                   }`}
                 >
                   {segment.text}
@@ -304,42 +304,42 @@ function WordCard({
         width: `min(${CARD_WIDTH}px, calc(100vw - ${VIEWPORT_MARGIN * 2}px))`,
         visibility: "hidden",
       }}
-      className="z-[60] rounded-2xl border border-black/8 bg-[#fefafb] p-4 text-left shadow-[0_18px_44px_rgba(47,16,23,0.18)]"
+      className="z-[60] rounded-2xl border border-line bg-paper p-4 text-left shadow-pop"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p dir="auto" className="text-xl font-semibold leading-tight text-[#241d17]">
+          <p dir="auto" className="text-xl font-semibold leading-tight text-ink">
             {lemma}
           </p>
-          {transliteration ? <p className="mt-0.5 text-sm italic text-[#6f6458]">{transliteration}</p> : null}
+          {transliteration ? <p className="mt-0.5 text-sm italic text-ink-2">{transliteration}</p> : null}
         </div>
-        <span className="shrink-0 rounded-full bg-[#f1dbe0] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-[#681429]">
+        <span className="shrink-0 rounded-full bg-rubric-soft px-2 py-0.5 text-[11px] font-semibold tracking-wide text-ink">
           {token.strongsId}
         </span>
       </div>
 
       {token.englishGloss || morphology ? (
-        <p className="mt-2 text-xs leading-5 text-[#7b6d5c]">
+        <p className="mt-2 text-xs leading-5 text-ink-3">
           {token.surfaceWord ? (
-            <span dir="auto" className="font-medium text-[#5e5142]">
+            <span dir="auto" className="font-medium text-ink-2">
               {token.surfaceWord}
             </span>
           ) : null}
           {token.englishGloss ? ` — “${token.englishGloss}”` : ""}
-          {morphology ? <span className="block text-[#8f8171]">{morphology}</span> : null}
+          {morphology ? <span className="block text-ink-3">{morphology}</span> : null}
         </p>
       ) : null}
 
-      <div className="mt-3 border-t border-black/6 pt-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#892a42]">{meaning.label}</p>
+      <div className="mt-3 border-t border-line pt-3">
+        <p className="text-xs font-semibold text-ink">{meaning.label}</p>
         {definition ? (
           <>
-            <p className="mt-1 text-sm leading-6 text-[#3e352c]">{meaning.headline}</p>
+            <p className="mt-1 text-sm leading-6 text-ink">{meaning.headline}</p>
             {meaning.senses.length > 0 ? (
-              <ul className="mt-2 space-y-1 text-[13px] leading-5 text-[#4a3d30]">
+              <ul className="mt-2 space-y-1 text-[13px] leading-5 text-ink-2">
                 {meaning.senses.slice(0, MAX_SENSES).map((sense) => (
                   <li key={sense} className="flex gap-2">
-                    <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#8f1b38]" />
+                    <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
                     <span>{sense}</span>
                   </li>
                 ))}
@@ -352,14 +352,14 @@ function WordCard({
             <Skeleton className="h-2.5 w-3/5" />
           </div>
         ) : (
-          <p className="mt-1 text-sm text-[#7f7367]">No definition available.</p>
+          <p className="mt-1 text-sm text-ink-3">No definition available.</p>
         )}
       </div>
 
       <button
         type="button"
         onClick={onOpenEntry}
-        className="mt-3 text-xs font-semibold text-[#892a42] transition hover:text-[#8f1b38]"
+        className="mt-3 text-xs font-semibold text-ink transition hover:text-ink"
       >
         Full entry in Lexicon →
       </button>

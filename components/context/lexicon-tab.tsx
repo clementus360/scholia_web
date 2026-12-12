@@ -33,9 +33,9 @@ const LANGUAGE_LABELS: Record<ScriptLanguage, string> = {
  * in this passage, which is the only signal that is actually verifiable.
  */
 const CONFIDENCE_STYLES: Record<string, MeaningConfidenceStyle> = {
-  high: { label: "matches usage", className: "bg-[#e6f0e2] text-[#4a6b3d]" },
-  medium: { label: "from lexicon", className: "bg-[#f0e1e5] text-[#88505e]" },
-  low: { label: "unparsed", className: "bg-[#f3e0e3] text-[#963c48]" },
+  high: { label: "matches usage", className: "bg-ok-soft text-ok" },
+  medium: { label: "from lexicon", className: "bg-sunken text-ink-2" },
+  low: { label: "unparsed", className: "bg-danger-soft text-danger" },
 };
 
 /**
@@ -95,14 +95,14 @@ function OccurrenceRow({ occurrence }: { occurrence: NormalizedAnalysisToken }) 
   const morphology = occurrence.morphologyShortDef || occurrence.morphCode;
 
   return (
-    <li className="rounded-[10px] bg-[#fdf6f8] px-2.5 py-2 text-xs text-[#5d5044]">
-      <p className="font-semibold text-[#764a55]">{label}</p>
+    <li className="rounded-xl bg-paper px-2.5 py-2 text-xs text-ink-2">
+      <p className="font-semibold text-ink-2">{label}</p>
       <p className="mt-0.5">
         {occurrence.surfaceWord}
         {occurrence.englishGloss ? ` — ${occurrence.englishGloss}` : ""}
       </p>
       {morphology ? (
-        <p className="mt-0.5 text-[#8f8171]" title={occurrence.morphologyLongExp || undefined}>
+        <p className="mt-0.5 text-ink-3" title={occurrence.morphologyLongExp || undefined}>
           {morphology}
           {occurrence.manuscriptType ? ` · ${occurrence.manuscriptType}` : ""}
         </p>
@@ -156,44 +156,44 @@ function LexiconEntryCard({
     <ContextCard className="p-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#a58d73]">
+          <p className="text-xs font-medium text-ink-3">
             {entry.strongsId}
             {firstOccurrenceLabel ? (
-              <span className="ml-2 tracking-normal text-[#892a42]">{firstOccurrenceLabel}</span>
+              <span className="ml-2 tracking-normal text-ink">{firstOccurrenceLabel}</span>
             ) : null}
           </p>
-          <h4 className="mt-2 text-sm font-semibold text-[#241d17]">{entry.word || detail?.word}</h4>
+          <h4 className="mt-2 text-sm font-semibold text-ink">{entry.word || detail?.word}</h4>
         </div>
         <div className="flex flex-col items-end gap-1">
           {entry.transliteration ? (
-            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#6a5a4a]">
+            <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink-2">
               {entry.transliteration}
             </span>
           ) : null}
-          <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#892a42]">
+          <span className="text-xs font-medium text-ink-3">
             {LANGUAGE_LABELS[entry.language]}
           </span>
         </div>
       </div>
 
-      <div className="mt-3 rounded-[16px] bg-white/80 px-3 py-3">
+      <div className="mt-3 rounded-2xl bg-surface px-3 py-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#892a42]">{meaning.label}</p>
+          <p className="text-xs font-semibold text-ink">{meaning.label}</p>
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${confidence.className}`}
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${confidence.className}`}
             title="Whether this lexicon sense agrees with how the word is glossed in this passage"
           >
             {confidence.label}
           </span>
         </div>
-        <p className="mt-1 text-sm leading-6 text-[#3e352c]">{meaning.headline}</p>
+        <p className="mt-1 text-sm leading-6 text-ink">{meaning.headline}</p>
       </div>
 
       {meaning.senses.length > 0 ? (
-        <ul className="mt-3 space-y-1.5 rounded-[14px] bg-white/80 px-3 py-3 text-sm leading-6 text-[#4a3d30]">
+        <ul className="mt-3 space-y-1.5 rounded-xl bg-surface px-3 py-3 text-sm leading-6 text-ink-2">
           {meaning.senses.map((sense) => (
             <li key={`${entry.strongsId}-${sense}`} className="flex gap-2">
-              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#8f1b38]" />
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
               <span>{sense}</span>
             </li>
           ))}
@@ -215,7 +215,7 @@ function LexiconEntryCard({
           <LoadingRegion label={`Loading corpus occurrences of ${entry.word || entry.strongsId}`}>
             <div className="mt-2 space-y-2">
               {Array.from({ length: 3 }, (_, index) => (
-                <div key={index} className="rounded-[10px] bg-[#fdf6f8] px-2.5 py-2">
+                <div key={index} className="rounded-xl bg-paper px-2.5 py-2">
                   <Skeleton className="h-2.5 w-20" />
                   <Skeleton className="mt-1.5 h-2.5 w-4/5" />
                 </div>
@@ -223,7 +223,7 @@ function LexiconEntryCard({
             </div>
           </LoadingRegion>
         ) : detailState?.error ? (
-          <p className="mt-2 text-xs text-[#a51f31]">{detailState.error}</p>
+          <p className="mt-2 text-xs text-danger">{detailState.error}</p>
         ) : occurrences.length > 0 ? (
           <>
             <ul className="mt-2 space-y-2">
@@ -235,20 +235,20 @@ function LexiconEntryCard({
               ))}
             </ul>
             {occurrences.length > MAX_SHOWN_OCCURRENCES ? (
-              <p className="mt-2 text-[11px] text-[#8f8171]">
+              <p className="mt-2 text-[11px] text-ink-3">
                 Showing {MAX_SHOWN_OCCURRENCES} of {occurrences.length} occurrences.
               </p>
             ) : null}
           </>
         ) : (
-          <p className="mt-2 text-xs text-[#7f7367]">No occurrence examples available yet.</p>
+          <p className="mt-2 text-xs text-ink-3">No occurrence examples available yet.</p>
         )}
       </Panel>
 
       {definitionSource ? (
-        <details className="mt-3 rounded-[14px] border border-black/8 bg-white/60 px-3 py-2 text-xs text-[#6f6458]">
-          <summary className="cursor-pointer font-medium text-[#7a6d5f]">Show raw lexical entry</summary>
-          <p className="mt-2 whitespace-pre-wrap leading-5 text-[#5f554b]">{definitionSource}</p>
+        <details className="mt-3 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink-2">
+          <summary className="cursor-pointer font-medium text-ink-3">Show raw lexical entry</summary>
+          <p className="mt-2 whitespace-pre-wrap leading-5 text-ink-2">{definitionSource}</p>
         </details>
       ) : null}
     </ContextCard>
@@ -301,7 +301,7 @@ function LexiconTabComponent({
 
   return (
     <div className="space-y-3">
-      <p className="rounded-[14px] bg-[#fcf4f6] px-3 py-2 text-xs leading-5 text-[#7b6d5c]">
+      <p className="rounded-xl bg-paper px-3 py-2 text-xs leading-5 text-ink-3">
         Tip: hover or tap an underlined word in the verse above to see its meaning without scrolling.
       </p>
       {entries.map((entry) => (

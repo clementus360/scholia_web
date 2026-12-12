@@ -84,8 +84,8 @@ const BOOK_PATTERN = BOOK_CANDIDATES
   .map((candidate) => escapeRegex(candidate).replace(/\s+/g, "\\s+"))
   .join("|");
 
-const REFERENCE_PATTERN = new RegExp(`\\b(${BOOK_PATTERN})\\s+(\\d+):(\\d+)(?:\\s*-\\s*(\\d+))?\\b`, "i");
-const REFERENCE_PATTERN_GLOBAL = new RegExp(`\\b(${BOOK_PATTERN})\\s+(\\d+):(\\d+)(?:\\s*-\\s*(\\d+))?\\b`, "gi");
+const REFERENCE_PATTERN = new RegExp(`\\b(${BOOK_PATTERN})\\.?\\s+(\\d+):(\\d+)(?:\\s*-\\s*(\\d+))?\\b`, "i");
+const REFERENCE_PATTERN_GLOBAL = new RegExp(`\\b(${BOOK_PATTERN})\\.?\\s+(\\d+):(\\d+)(?:\\s*-\\s*(\\d+))?\\b`, "gi");
 
 export function detectReference(text: string): DetectedReference | null {
   const match = REFERENCE_PATTERN.exec(text);

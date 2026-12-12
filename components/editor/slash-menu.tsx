@@ -80,14 +80,14 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuState>(function Sl
       style={style}
       role="listbox"
       aria-label="Insert block"
-      className="z-[70] overflow-y-auto rounded-xl border border-black/8 bg-white p-1.5 shadow-[0_16px_40px_rgba(47,16,23,0.16)]"
+      className="z-[70] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-pop"
       onMouseDown={(event) => event.preventDefault()}
     >
       {items.length === 0 ? (
-        <p className="px-3 py-2 text-sm text-[#8a7f74]">No matching blocks</p>
+        <p className="px-3 py-2 text-sm text-ink-3">No matching blocks</p>
       ) : (
         <>
-          <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#a09488]">
+          <p className="px-2.5 pb-1 pt-1.5 text-xs font-semibold text-ink-3">
             Blocks
           </p>
           {items.map((item, index) => (
@@ -100,15 +100,15 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuState>(function Sl
               onMouseEnter={() => setSelected(index)}
               onClick={() => command(item)}
               className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors ${
-                index === selected ? "bg-[#f6f2f3]" : ""
+                index === selected ? "bg-sunken" : ""
               }`}
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-black/8 bg-white text-sm font-semibold text-[#5e5449]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-sm font-semibold text-ink-2">
                 {item.icon}
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-[#241d17]">{item.title}</span>
-                <span className="block truncate text-xs text-[#8a7f74]">{item.description}</span>
+                <span className="block text-sm font-medium text-ink">{item.title}</span>
+                <span className="block truncate text-xs text-ink-3">{item.description}</span>
               </span>
             </button>
           ))}

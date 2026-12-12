@@ -23,21 +23,21 @@ export function LegalPage({
   children: React.ReactNode;
 }) {
   return (
-    <main className="min-h-[calc(100dvh-var(--site-footer-h))] w-full bg-[#fcf7f8] px-5 py-8 lg:px-8 lg:py-12">
+    <main className="min-h-[calc(100dvh-var(--site-footer-h))] w-full bg-paper px-5 py-8 lg:px-8 lg:py-12">
       <div className="mx-auto w-full max-w-3xl">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a7f74] transition hover:text-[#8f1b38]"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3 transition hover:text-ink"
         >
           <span aria-hidden="true">&larr;</span> Back to Scholia
         </Link>
 
         <header className="mt-6">
-          <p className="text-xs uppercase tracking-[0.22em] text-[#892a42]">{eyebrow}</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#1d1813]">{title}</h1>
-          <div className="mt-3 text-sm leading-6 text-[#6f6458]">{summary}</div>
+          <p className="text-xs font-medium text-ink-3">{eyebrow}</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink">{title}</h1>
+          <div className="mt-3 text-sm leading-6 text-ink-2">{summary}</div>
           {updated ? (
-            <p className="mt-4 text-xs uppercase tracking-[0.14em] text-[#9d9285]">
+            <p className="mt-4 text-xs font-medium text-ink-3">
               Last updated {updated}
             </p>
           ) : null}
@@ -73,7 +73,7 @@ export function LegalSection({
  */
 export function LegalCallout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-[#e1cdd2] bg-[#fcf4f6] px-4 py-3.5 text-sm leading-6 text-[#601226]">
+    <div className="rounded-2xl border border-line-strong bg-paper px-4 py-3.5 text-sm leading-6 text-ink">
       {children}
     </div>
   );

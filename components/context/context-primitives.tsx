@@ -23,7 +23,7 @@ const TAB_LOADING_LABELS: Record<ContextTabKey, string> = {
 export function ContextTabSkeleton({ tab }: { tab: ContextTabKey }) {
   return (
     <LoadingRegion label={TAB_LOADING_LABELS[tab]} className="space-y-3">
-      {tab === "geography" ? <Skeleton className="h-56 w-full rounded-[14px]" /> : null}
+      {tab === "geography" ? <Skeleton className="h-56 w-full rounded-xl" /> : null}
       {Array.from({ length: tab === "lexicon" ? 2 : 3 }, (_, index) => (
         <SkeletonCard key={index} lines={tab === "lexicon" ? 4 : 2} />
       ))}
@@ -46,8 +46,8 @@ export function EmptyContextCard({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[18px] border border-dashed border-[#e2d8ca] bg-[#fefafb] p-4 text-sm text-[#6f6458]">
-      <p className="font-semibold text-[#241d17]">{title}</p>
+    <div className="rounded-2xl border border-dashed border-line bg-paper p-4 text-sm text-ink-2">
+      <p className="font-semibold text-ink">{title}</p>
       <p className="mt-2 leading-6">{description}</p>
       {action ? <div className="mt-3">{action}</div> : null}
     </div>
@@ -62,20 +62,20 @@ export function ContextCard({
   className?: string;
 }) {
   return (
-    <section className={`rounded-[18px] border border-black/6 bg-[#fcf5f7] ${className}`}>{children}</section>
+    <section className={`rounded-2xl border border-line bg-paper ${className}`}>{children}</section>
   );
 }
 
 export function Pill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#764a55]">{children}</span>
+    <span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-2">{children}</span>
   );
 }
 
 export function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mt-3 rounded-[14px] border border-black/8 bg-white/70 px-3 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7b6d5c]">{title}</p>
+    <div className="mt-3 rounded-xl border border-line bg-surface px-3 py-3">
+      <p className="text-xs font-semibold text-ink-3">{title}</p>
       {children}
     </div>
   );
@@ -90,12 +90,12 @@ export function StructuredProse({ text, emptyLabel }: { text: string; emptyLabel
   const html = formatStructuredTextHtml(text);
 
   if (!html) {
-    return <p className="mt-2 text-sm text-[#7f7367]">{emptyLabel}</p>;
+    return <p className="mt-2 text-sm text-ink-3">{emptyLabel}</p>;
   }
 
   return (
     <div
-      className="structured-text mt-2 text-sm leading-6 text-[#4a3d30]"
+      className="structured-text mt-2 text-sm leading-6 text-ink-2"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -113,7 +113,7 @@ export function ReferenceChips({ references, idPrefix }: { references: string[];
         {references.map((reference) => (
           <span
             key={`${idPrefix}-${reference}`}
-            className="rounded-full bg-[#fbf0f3] px-2.5 py-1 text-[11px] font-medium text-[#764a55]"
+            className="rounded-full bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-2"
           >
             {reference}
           </span>
@@ -133,7 +133,7 @@ export function TruncationNotice({ shown, total, noun }: { shown: number; total:
   }
 
   return (
-    <p className="px-1 text-[11px] text-[#8f8171]">
+    <p className="px-1 text-[11px] text-ink-3">
       Showing {shown} of {total} {noun}.
     </p>
   );

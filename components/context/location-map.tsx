@@ -33,8 +33,8 @@ const MAX_FITTED_ZOOM = 9;
  */
 function createMarkerIcon(label: string, isActive: boolean): L.DivIcon {
   const size = isActive ? 30 : 22;
-  const background = isActive ? "#8f1b38" : "#fdf6f8";
-  const border = isActive ? "#6b142a" : "#b47f8c";
+  const background = isActive ? "#8f1b38" : "#ffffff";
+  const border = isActive ? "#74162e" : "#686358";
   const dot = isActive ? "#ffffff" : "#8f1b38";
 
   return L.divIcon({
@@ -159,7 +159,7 @@ export default function LocationMap({
       zoom={SINGLE_POINT_ZOOM}
       scrollWheelZoom={false}
       className={className ?? "h-56 w-full"}
-      style={{ background: "#efe7e9" }}
+      style={{ background: "#eae7df" }}
     >
       <TileLayer
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -186,12 +186,12 @@ export default function LocationMap({
           }}
         >
           <Popup>
-            <span className="block text-sm font-semibold text-[#241d17]">{location.name}</span>
+            <span className="block text-sm font-semibold text-ink">{location.name}</span>
             {location.modernName ? (
-              <span className="mt-0.5 block text-xs text-[#6f6458]">Today: {location.modernName}</span>
+              <span className="mt-0.5 block text-xs text-ink-2">Today: {location.modernName}</span>
             ) : null}
             {location.featureType ? (
-              <span className="mt-0.5 block text-xs text-[#8f8171]">{location.featureType}</span>
+              <span className="mt-0.5 block text-xs text-ink-3">{location.featureType}</span>
             ) : null}
           </Popup>
         </Marker>

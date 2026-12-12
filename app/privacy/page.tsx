@@ -178,7 +178,7 @@ export default function PrivacyPage() {
         to train machine learning models.
       </LegalCallout>
 
-      <p className="text-sm text-[#6f6458]">
+      <p className="text-sm text-ink-2">
         See also our <Link href="/terms">Terms of Use</Link> and the{" "}
         <Link href="/credits">sources and licences</Link> behind the study data.
       </p>

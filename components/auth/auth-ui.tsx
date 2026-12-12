@@ -1,27 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { OnboardingCarousel } from "@/components/auth/onboarding-carousel";
 
 /** Full-screen placeholder shared by loading and redirecting states. */
 export function AuthSplash({ label }: { label: string }) {
   return (
-    <main className="h-[calc(100dvh-var(--site-footer-h))] w-full p-0">
-      <div
-        role="status"
-        aria-busy="true"
-        className="flex h-full w-full items-center justify-center gap-3 rounded-none border border-black/6 bg-white/72 text-[#6d6357] backdrop-blur-md"
-      >
-        <span
-          aria-hidden="true"
-          className="h-2 w-2 rounded-full bg-[#8f1b38] motion-safe:animate-pulse"
-        />
+    <main className="h-[calc(100dvh-var(--site-footer-h))] w-full bg-paper p-0">
+      <div role="status" aria-busy="true" className="flex h-full w-full items-center justify-center gap-3 text-sm text-ink-2">
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-ink motion-safe:animate-pulse" />
         {label}
       </div>
     </main>
   );
 }
 
-/** The centered card every auth screen is built on. */
+/**
+ * Every auth screen: the form on one side, a short tour of Scholia on the
+ * other. On phones the tour folds into a compact card under the form, so the
+ * form is always the first thing on screen.
+ */
 export function AuthShell({
   eyebrow,
   title,
@@ -36,23 +34,72 @@ export function AuthShell({
   footer?: React.ReactNode;
 }) {
   return (
-    <main className="flex min-h-[calc(100dvh-var(--site-footer-h))] w-full p-0">
-      <div className="flex w-full flex-1 items-center justify-center bg-[#fcf7f8] px-4 py-6">
-        <section className="w-full max-w-md rounded-[24px] border border-black/8 bg-white p-6 shadow-[0_14px_34px_rgba(71,14,28,0.12)]">
-          <p className="text-xs uppercase tracking-[0.22em] text-[#892a42]">{eyebrow}</p>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#1d1813]">{title}</h1>
-          {description ? (
-            <p className="mt-2 text-sm leading-6 text-[#6f6458]">{description}</p>
-          ) : null}
+    <main className="flex min-h-[calc(100dvh-var(--site-footer-h))] w-full bg-surface p-0">
+      <div className="flex w-full flex-1 flex-col lg:flex-row">
+        <div className="flex w-full flex-1 flex-col px-5 py-6 sm:px-10 lg:w-1/2 lg:px-14 lg:py-10 xl:px-20">
+          <Wordmark className="self-start" />
 
-          {children}
+          <div className="flex flex-1 items-center justify-center py-12">
+            <section className="w-full max-w-[25rem]">
+              <Badge>{eyebrow}</Badge>
+              <h1 className="mt-5 text-[2rem] font-semibold leading-[1.1] tracking-[-0.03em] text-balance text-ink sm:text-[2.5rem]">
+                {title}
+              </h1>
+              {description ? <p className="mt-3 text-[15px] leading-6 text-ink-2">{description}</p> : null}
 
-          {footer ? (
-            <div className="mt-5 border-t border-black/6 pt-4 text-sm text-[#6f6458]">{footer}</div>
-          ) : null}
-        </section>
+              <div className="mt-2">{children}</div>
+
+              {footer ? <div className="mt-8 border-t border-line pt-5 text-sm text-ink-2">{footer}</div> : null}
+            </section>
+          </div>
+
+          <div className="lg:hidden">
+            <OnboardingCarousel compact />
+          </div>
+        </div>
+
+        <div className="hidden p-3 lg:block lg:w-1/2">
+          <div className="sticky top-3 h-[calc(100dvh-var(--site-footer-h)-1.5rem)]">
+            <OnboardingCarousel />
+          </div>
+        </div>
       </div>
     </main>
+  );
+}
+
+/** The logo and name, linking home. */
+export function Wordmark({ className = "" }: { className?: string }) {
+  return (
+    <Link href="/" className={`inline-flex items-center gap-2 text-[17px] font-semibold tracking-tight text-ink ${className}`}>
+      <ScholiaMark />
+      Scholia
+    </Link>
+  );
+}
+
+/** A small section label: a dot and a few words, in sentence case. */
+export function Badge({ children, tone = "light" }: { children: React.ReactNode; tone?: "light" | "dark" }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-medium ${
+        tone === "dark" ? "bg-white/10 text-paper" : "border border-line bg-surface text-ink-2"
+      }`}
+    >
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${tone === "dark" ? "bg-rubric-light" : "bg-rubric"}`} />
+      {children}
+    </span>
+  );
+}
+
+/** The mark: lines of text with a note in the margin, in rubric. */
+export function ScholiaMark({ className = "h-7 w-7" }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 32 32" className={className}>
+      <circle cx="16" cy="16" r="16" fill="#8f1b38" />
+      <path d="M8.5 11.5h10M8.5 16h10M8.5 20.5h7" stroke="#f4f2ec" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M22.5 9.5v13" stroke="#f0a5b8" strokeWidth="3" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -76,11 +123,8 @@ export function AuthField({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="space-y-2">
-      <label
-        className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#8c7b6a]"
-        htmlFor={id}
-      >
+    <div className="space-y-1.5">
+      <label className="block text-sm font-medium text-ink" htmlFor={id}>
         {label}
       </label>
       <input
@@ -92,7 +136,7 @@ export function AuthField({
         placeholder={placeholder}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm text-[#1d1813] outline-none placeholder:text-[#9d9285] focus:border-[#8f1b38] disabled:bg-[#f6f2f3]"
+        className="w-full rounded-xl border border-line-strong bg-surface px-3.5 py-3 text-[15px] text-ink outline-none transition placeholder:text-[#a8a397] focus:border-ink focus:ring-4 focus:ring-rubric/15 disabled:bg-sunken"
       />
     </div>
   );
@@ -109,7 +153,7 @@ export function AuthSubmitButton({
     <button
       type="submit"
       disabled={disabled}
-      className="inline-flex w-full items-center justify-center rounded-xl bg-[#8f1b38] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#7d1831] disabled:cursor-not-allowed disabled:bg-[#caa5ae]"
+      className="inline-flex w-full items-center justify-center rounded-full bg-rubric px-5 py-3 text-[15px] font-medium text-paper transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
     >
       {children}
     </button>
@@ -122,7 +166,7 @@ export function AuthError({ message }: { message: string | null }) {
   }
 
   return (
-    <p role="alert" className="mt-3 text-sm text-[#a51f31]">
+    <p role="alert" className="mt-3 text-sm text-danger">
       {message}
     </p>
   );
@@ -133,16 +177,15 @@ export function AuthNotice({ message }: { message: string | null }) {
     return null;
   }
 
-  return (
-    <p className="mt-3 rounded-xl border border-[#e1cdd2] bg-[#fcf4f6] px-3 py-2.5 text-sm leading-6 text-[#601226]">
-      {message}
-    </p>
-  );
+  return <p className="mt-4 rounded-xl bg-rubric-soft px-3.5 py-3 text-sm leading-6 text-ink">{message}</p>;
 }
 
 export function AuthLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="font-semibold text-[#892a42] transition hover:text-[#8f1b38]">
+    <Link
+      href={href}
+      className="font-medium text-ink underline decoration-line-strong underline-offset-4 transition hover:decoration-ink"
+    >
       {children}
     </Link>
   );
@@ -151,10 +194,10 @@ export function AuthLink({ href, children }: { href: string; children: React.Rea
 /** Visual break between the password form and the OAuth button. */
 export function AuthDivider() {
   return (
-    <div className="my-5 flex items-center gap-3">
-      <span className="h-px flex-1 bg-black/8" />
-      <span className="text-[11px] uppercase tracking-[0.18em] text-[#9d9285]">or</span>
-      <span className="h-px flex-1 bg-black/8" />
+    <div className="my-6 flex items-center gap-3">
+      <span className="h-px flex-1 bg-line" />
+      <span className="text-sm text-ink-3">or</span>
+      <span className="h-px flex-1 bg-line" />
     </div>
   );
 }
@@ -173,7 +216,7 @@ export function GoogleButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#3c332a] transition hover:bg-[#f6f2f3] disabled:cursor-not-allowed disabled:text-[#a49a8e]"
+      className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-line-strong bg-surface px-5 py-3 text-[15px] font-medium text-ink transition hover:border-ink disabled:cursor-not-allowed disabled:text-ink-3"
     >
       <GoogleIcon />
       {label}

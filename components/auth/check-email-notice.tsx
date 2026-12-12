@@ -51,7 +51,7 @@ export function CheckEmailNotice() {
       description={
         <>
           We sent a confirmation link to{" "}
-          <span className="font-semibold text-[#1d1813]">{email || "your email address"}</span>. You
+          <span className="font-semibold text-ink">{email || "your email address"}</span>. You
           will not be signed in until you open it, so your account has no session yet.
         </>
       }
@@ -65,7 +65,7 @@ export function CheckEmailNotice() {
         <AuthNotice message="If this address already has an account, no new account was created - use the existing one or reset its password." />
       ) : null}
 
-      <p className="mt-4 text-sm leading-6 text-[#6f6458]">
+      <p className="mt-4 text-sm leading-6 text-ink-2">
         The link opens Scholia and finishes signing you in. It can take a minute to arrive, and it
         is worth checking your spam folder.
       </p>
@@ -75,7 +75,7 @@ export function CheckEmailNotice() {
           type="button"
           onClick={() => void handleResend()}
           disabled={isResending}
-          className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#3c332a] transition hover:bg-[#f6f2f3] disabled:cursor-not-allowed disabled:text-[#a49a8e]"
+          className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:cursor-not-allowed disabled:text-ink-3"
         >
           {isResending ? "Sending..." : "Resend confirmation email"}
         </button>
