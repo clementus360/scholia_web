@@ -18,6 +18,15 @@ import {
 } from "@/lib/bible";
 import { deleteAccount, fetchProfile, updateDisplayName } from "@/lib/scholia";
 import { getSupabaseClient } from "@/lib/supabase";
+import { ApiError } from "@/lib/api";
+
+const OUTDATED_SERVER =
+  "Changing your name needs a newer Scholia server than the one this page reached. Restart or redeploy the API, then reload.";
+
+/** A 404 from a route this page relies on means the API predates it. */
+function isMissingRoute(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
+}
 import type { Translation } from "@/lib/types";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -25,7 +34,7 @@ const MIN_PASSWORD_LENGTH = 8;
 type Status = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; message: string } | { kind: "error"; message: string };
 
 export function SettingsPage() {
-  const { session } = useAuth();
+  const { session, principal } = useAuth();
   const user = session?.user ?? null;
   const email = user?.email ?? "";
   const providers = (user?.app_metadata?.providers as string[] | undefined) ?? (user?.app_metadata?.provider ? [user.app_metadata.provider as string] : []);
@@ -66,7 +75,12 @@ export function SettingsPage() {
         </div>
 
         <div className="mt-8 divide-y divide-line rounded-3xl border border-line bg-surface">
-          <ProfileSection providerName={fromProvider.name} providerLabel={providerLabel} onNameChange={setShownName} />
+          <ProfileSection
+            fallbackName={principal?.display_name?.trim() || fromProvider.name}
+            providerName={fromProvider.name}
+            providerLabel={providerLabel}
+            onNameChange={setShownName}
+          />
           <SignInSection email={email} providers={providers} hasPassword={hasPassword} />
           <TranslationSection />
           <SessionsSection />
@@ -113,10 +127,12 @@ const quietButton =
   "rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-ink-2 transition hover:bg-sunken disabled:opacity-60";
 
 function ProfileSection({
+  fallbackName,
   providerName,
   providerLabel,
   onNameChange,
 }: {
+  fallbackName: string;
   providerName: string;
   providerLabel: string;
   onNameChange: (name: string) => void;
@@ -124,6 +140,9 @@ function ProfileSection({
   const [loaded, setLoaded] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  // The API answered, but without the profile routes: show the name it
+  // knows from the sign-in, read-only, and say why it cannot be changed.
+  const [isOutdated, setIsOutdated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -136,12 +155,21 @@ function ProfileSection({
       })
       .catch((error: unknown) => {
         if (!active) return;
+        if (isMissingRoute(error)) {
+          setIsOutdated(true);
+          setLoaded(fallbackName);
+          setName(fallbackName);
+          onNameChange(fallbackName);
+          return;
+        }
         setLoaded("");
         setStatus({ kind: "error", message: error instanceof Error ? error.message : "Could not load your profile." });
       });
     return () => {
       active = false;
     };
+    // Loaded once; the fallback only matters if this first request fails.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onNameChange]);
 
   const trimmed = name.trim().replace(/\s+/g, " ");
@@ -160,6 +188,11 @@ function ProfileSection({
       onNameChange(saved);
       setStatus({ kind: "saved", message: "Name saved." });
     } catch (error) {
+      if (isMissingRoute(error)) {
+        setIsOutdated(true);
+        setStatus({ kind: "idle" });
+        return;
+      }
       setStatus({ kind: "error", message: error instanceof Error ? error.message : "Could not save your name." });
     }
   };
@@ -179,12 +212,14 @@ function ProfileSection({
                 if (status.kind !== "saving") setStatus({ kind: "idle" });
               }}
               maxLength={80}
+              readOnly={isOutdated}
               placeholder="Your name"
               autoComplete="name"
               className={inputClass}
             />
             <StatusLine status={status} />
-            {providerName && providerName !== trimmed ? (
+            {isOutdated ? <p className="mt-2 text-sm leading-6 text-ink-3">{OUTDATED_SERVER}</p> : null}
+            {providerName && providerName !== trimmed && !isOutdated ? (
               <button
                 type="button"
                 onClick={() => {
@@ -197,7 +232,7 @@ function ProfileSection({
               </button>
             ) : null}
           </label>
-          <button type="submit" disabled={!trimmed || !changed || status.kind === "saving"} className={primaryButton}>
+          <button type="submit" disabled={isOutdated || !trimmed || !changed || status.kind === "saving"} className={primaryButton}>
             {status.kind === "saving" ? "Saving..." : "Save"}
           </button>
         </form>
@@ -413,6 +448,10 @@ function DeleteAccountSection({ email, userId }: { email: string; userId: string
     try {
       await deleteAccount(typed.trim());
     } catch (error) {
+      if (isMissingRoute(error)) {
+        setStatus({ kind: "error", message: "This Scholia server is too old to delete accounts. Nothing was deleted. Restart or redeploy the API, then try again." });
+        return;
+      }
       setStatus({ kind: "error", message: error instanceof Error ? error.message : "Could not delete your account." });
       return;
     }

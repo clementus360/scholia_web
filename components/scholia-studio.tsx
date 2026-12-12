@@ -464,6 +464,9 @@ export function ScholiaStudio() {
         });
       })
       .catch((error: unknown) => {
+        // An API without the starter route: skip the welcome note rather than
+        // greet a new account with an error. The empty studio still works.
+        if (error instanceof ApiError && error.status === 404) return;
         setFirstNoteError(error instanceof Error ? error.message : "Could not create your first note.");
       })
       .finally(() => setIsCreatingStarter(false));
