@@ -1,6 +1,7 @@
 import { alignTokensToTranslation } from "@/lib/gloss-alignment";
 import { parseOsisReference } from "@/lib/reference";
 import type {
+  ChapterLocation,
   ApiMeta,
   ContextCounts,
   GeoPoint,
@@ -180,7 +181,7 @@ export function toGeoPoint(latitude: unknown, longitude: unknown): GeoPoint | nu
   return { latitude: lat, longitude: lng };
 }
 
-function normalizeLocation(value: unknown, index: number): NormalizedLocation | null {
+export function normalizeLocation(value: unknown, index: number): NormalizedLocation | null {
   if (!isRecord(value)) {
     return null;
   }
@@ -224,7 +225,7 @@ function mergeLocation(existing: NormalizedLocation, duplicate: NormalizedLocati
 // People, groups, events
 // ---------------------------------------------------------------------------
 
-function normalizePerson(value: unknown, index: number): NormalizedPerson | null {
+export function normalizePerson(value: unknown, index: number): NormalizedPerson | null {
   if (!isRecord(value)) {
     return null;
   }
@@ -241,8 +242,11 @@ function normalizePerson(value: unknown, index: number): NormalizedPerson | null
     name,
     lookupName: asString(pick(value, "lookup_name", "lookupName")),
     gender: asString(value.gender),
-    birthYear: asOptionalNumber(pick(value, "birth_year", "birthYear")),
-    deathYear: asOptionalNumber(pick(value, "death_year", "deathYear")),
+    // 0 is the old corpus's "unknown"; there is no year 0.
+    birthYear: asOptionalNumber(pick(value, "birth_year", "birthYear")) || null,
+    deathYear: asOptionalNumber(pick(value, "death_year", "deathYear")) || null,
+    summary: asString(value.summary),
+    verseCount: asNumber(pick(value, "verse_count", "verseCount")),
     dictionaryText: asString(pick(value, "dictionary_text", "dictionaryText")),
     slug: asString(value.slug),
     alsoCalled: asString(pick(value, "also_called", "alsoCalled")),
@@ -288,6 +292,8 @@ function mergePerson(existing: NormalizedPerson, duplicate: NormalizedPerson): N
     gender: preferFilled(existing.gender, duplicate.gender),
     birthYear: existing.birthYear ?? duplicate.birthYear,
     deathYear: existing.deathYear ?? duplicate.deathYear,
+    summary: preferFilled(existing.summary, duplicate.summary),
+    verseCount: Math.max(existing.verseCount, duplicate.verseCount),
     dictionaryText: preferFilled(existing.dictionaryText, duplicate.dictionaryText),
     slug: preferFilled(existing.slug, duplicate.slug),
     alsoCalled: preferFilled(existing.alsoCalled, duplicate.alsoCalled),
@@ -334,6 +340,7 @@ function normalizeEvent(value: unknown, index: number): NormalizedEvent | null {
     notes: asString(value.notes),
     partOf: normalizeEventRef(pick(value, "part_of", "partOf"), "title"),
     follows: normalizeEventRef(value.follows, "title"),
+    followedBy: normalizeEventRef(pick(value, "followed_by", "followedBy"), "title"),
     locations: asArray(value.locations)
       .map((item) => normalizeEventRef(item, "name"))
       .filter((item): item is NormalizedEventRef => item !== null),
@@ -412,7 +419,8 @@ function normalizeSetting(value: unknown): NormalizedSetting | null {
     yearNum: asOptionalNumber(pick(value, "year_num", "yearNum")),
     era: normalizeEra(value.era),
     book: normalizeBookSetting(value.book),
-    eraSource: rawEraSource === "verse" || rawEraSource === "book" ? rawEraSource : "",
+    eraSource:
+      rawEraSource === "verse" || rawEraSource === "event" || rawEraSource === "book" ? rawEraSource : "",
   };
 
   if (setting.yearNum === null && !setting.era && !setting.book) {
@@ -494,6 +502,7 @@ function normalizeWorld(value: unknown): NormalizedWorld | null {
     eraId: asString(pick(value, "era_id", "eraId")),
     eraName: asString(pick(value, "era_name", "eraName")),
     yearAligned: pick(value, "year_aligned", "yearAligned") === true,
+    windowYears: asNumber(pick(value, "window_years", "windowYears")),
     rulers: asArray(value.rulers)
       .map((item, index) => normalizeWorldRuler(item, index))
       .filter((item): item is NormalizedWorldRuler => item !== null),
@@ -1033,6 +1042,20 @@ export function normalizeVerseContext(
     mergeLocation,
   );
 
+  // Never repeats a place the passage names itself; the server already leaves
+  // those out, and this keeps an older API's payload honest too.
+  const ownPlaceIds = new Set(locations.map((location) => location.id));
+  const chapterLocations = dedupeBy(
+    asArray(pick(record, "chapter_locations", "chapterLocations"))
+      .map((item, index): ChapterLocation | null => {
+        const location = normalizeLocation(item, index);
+        const namedIn = isRecord(item) ? asString(pick(item, "named_in", "namedIn")) : "";
+        return location && namedIn ? { ...location, namedIn } : null;
+      })
+      .filter((item): item is ChapterLocation => item !== null && !ownPlaceIds.has(item.id)),
+    (location) => location.id,
+  );
+
   const people = dedupeBy(
     asArray(record.people)
       .map((item, index) => normalizePerson(item, index))
@@ -1152,6 +1175,7 @@ export function normalizeVerseContext(
     locations,
     // Only places that survived coordinate validation can be mapped.
     mappableLocations: locations.filter((location): location is MappableLocation => location.point !== null),
+    chapterLocations,
     people,
     groups,
     events,

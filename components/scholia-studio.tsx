@@ -2094,6 +2094,7 @@ function ContextRail({
                 <button
                   key={tab.key}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => onSelectTab(tab.key)}
                   className={`rounded-md border px-3 py-2 text-left transition ${selected
                     ? "border-transparent bg-ink text-white"
@@ -2163,7 +2164,11 @@ function ContextPanel({
       );
     case "geography":
       return (
-        <GeographyTab locations={context.locations} mappableLocations={context.mappableLocations} />
+        <GeographyTab
+          locations={context.locations}
+          chapterLocations={context.chapterLocations}
+          onSelectVerse={onSelectVerse}
+        />
       );
     case "history":
       return (
@@ -2175,12 +2180,11 @@ function ContextPanel({
           external={context.external}
           suggestions={context.suggestions}
           groups={context.groups}
-          people={context.people}
           counts={context.counts}
         />
       );
     case "people":
-      return <PeopleTab people={context.people} counts={context.counts} />;
+      return <PeopleTab people={context.people} counts={context.counts} onSelectVerse={onSelectVerse} />;
     case "events":
       return <EventsTab events={context.events} />;
     case "crossReferences":

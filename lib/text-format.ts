@@ -134,8 +134,11 @@ export function formatEventDate(value: string): string {
     return "";
   }
 
-  if (/^-?\d+$/.test(value.trim())) {
-    return formatHistoricalYear(Number(value));
+  // Plain years ("-1920") and full dates ("0048-02-01"): the day and month are
+  // the dataset's convention for ordering, not a claim to know them.
+  const match = value.trim().match(/^(-?)(\d{1,4})(?:-\d{2}(?:-\d{2})?)?$/);
+  if (match) {
+    return formatHistoricalYear(Number(match[2]) * (match[1] ? -1 : 1));
   }
 
   return value;
@@ -166,10 +169,27 @@ export function formatEventDuration(value: string): string {
   return `${amount} ${unit}${amount === 1 ? "" : "s"}`;
 }
 
+/**
+ * "c. 1997–1821 BCE", or null unless both ends are known: half a lifespan
+ * ("1997 BCE – Unknown") says less than none.
+ */
 export function formatLifespan(birthYear: number | null, deathYear: number | null): string | null {
-  if (birthYear === null && deathYear === null) {
+  if (!birthYear || !deathYear) {
     return null;
   }
+  if (birthYear < 0 && deathYear < 0) {
+    return `c. ${Math.abs(birthYear)}–${Math.abs(deathYear)} BCE`;
+  }
+  if (birthYear > 0 && deathYear > 0) {
+    return `c. ${birthYear}–${deathYear} CE`;
+  }
+  return `c. ${formatHistoricalYear(birthYear)} – ${formatHistoricalYear(deathYear)}`;
+}
 
-  return `${formatHistoricalYear(birthYear)} – ${formatHistoricalYear(deathYear)}`;
+/**
+ * A place's name as a reader should see it. The dataset numbers places that
+ * share a name ("Bethel 1", "Jezreel 2"); the number is a key, not a name.
+ */
+export function displayPlaceName(name: string): string {
+  return name.replace(/\s+\d+$/, "").trim() || name;
 }

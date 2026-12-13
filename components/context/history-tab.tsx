@@ -9,12 +9,9 @@ import type {
   NormalizedEntitySuggestion,
   NormalizedExternalArticle,
   NormalizedGroup,
-  NormalizedPerson,
-  NormalizedPersonRelation,
   NormalizedSetting,
   NormalizedWorld,
   NormalizedWorldRuler,
-  PersonRelationKind,
 } from "@/lib/types";
 import { cleanDictionaryText, formatHistoricalYear } from "@/lib/text-format";
 import { ContextCard, EmptyContextCard, Pill, TruncationNotice } from "@/components/context/context-primitives";
@@ -22,7 +19,7 @@ import { FurtherReading } from "@/components/context/further-reading";
 
 /**
  * The historical setting of a passage: when it happened, who wrote the book it
- * sits in, what episode it belongs to, how the people in it are related, and
+ * sits in, what episode it belongs to, the world around it, and
  * the reference articles for the terms it uses.
  *
  * Everything here is optional in the data — the corpus dates about 90% of
@@ -53,7 +50,6 @@ function HistoryTabComponent({
   external,
   suggestions,
   groups,
-  people,
   counts,
 }: {
   setting: NormalizedSetting | null;
@@ -63,12 +59,10 @@ function HistoryTabComponent({
   external: NormalizedExternalArticle[];
   suggestions: NormalizedEntitySuggestion[];
   groups: NormalizedGroup[];
-  people: NormalizedPerson[];
   counts: ContextCounts;
 }) {
   const [view, setView] = useState<HistoryView>("corpus");
 
-  const peopleWithFamily = people.filter((person) => person.relations.length > 0);
   const leadEvent = events[0] ?? null;
 
   // Two different kinds of claim, so they never share a list. See SourcedCard.
@@ -80,8 +74,7 @@ function HistoryTabComponent({
     world !== null ||
     leadEvent !== null ||
     articles.length > 0 ||
-    groups.length > 0 ||
-    peopleWithFamily.length > 0;
+    groups.length > 0;
   const hasReading = external.length > 0 || suggestions.length > 0;
 
   // What the badge counts is what a reader will find: one entry per thing the
@@ -117,7 +110,7 @@ function HistoryTabComponent({
               leadEvent={leadEvent}
               articles={articles}
               groups={groups}
-              peopleWithFamily={peopleWithFamily}
+              events={events}
               counts={counts}
             />
           ) : (
@@ -248,7 +241,7 @@ function CorpusView({
   leadEvent,
   articles,
   groups,
-  peopleWithFamily,
+  events,
   counts,
 }: {
   setting: NormalizedSetting | null;
@@ -256,12 +249,12 @@ function CorpusView({
   leadEvent: NormalizedEvent | null;
   articles: NormalizedArticle[];
   groups: NormalizedGroup[];
-  peopleWithFamily: NormalizedPerson[];
+  events: NormalizedEvent[];
   counts: ContextCounts;
 }) {
   return (
     <>
-      {setting ? <SettingCard setting={setting} /> : null}
+      {setting ? <SettingCard setting={setting} world={world} events={events} /> : null}
       {leadEvent ? <EventChainCard event={leadEvent} /> : null}
 
       {world?.backgrounds.map((background) => (
@@ -270,8 +263,6 @@ function CorpusView({
 
       {world && world.rulers.length > 0 ? <RulersCard world={world} /> : null}
       {world && world.events.length > 0 ? <WorldEventsCard world={world} /> : null}
-
-      {peopleWithFamily.length > 0 ? <FamilyCard people={peopleWithFamily} /> : null}
 
       {groups.length > 0 ? (
         <ContextCard className="p-4">
@@ -342,9 +333,21 @@ function CardLabel({ children }: { children: React.ReactNode }) {
 }
 
 /** When the passage sits, and whose book it is. */
-function SettingCard({ setting }: { setting: NormalizedSetting }) {
+function SettingCard({
+  setting,
+  world,
+  events,
+}: {
+  setting: NormalizedSetting;
+  world: NormalizedWorld | null;
+  events: NormalizedEvent[];
+}) {
   const { era, book, yearNum } = setting;
   const headline = era?.name ?? book?.name ?? "Setting";
+  const datingEvent = setting.eraSource === "event" ? shortestEvent(events) : null;
+  // Only where the two chronologies agree (the New Testament) can the server
+  // say who held office at this exact date.
+  const inPower = world?.yearAligned ? world.rulers.filter((ruler) => ruler.current) : [];
 
   return (
     <ContextCard className="p-4">
@@ -360,6 +363,12 @@ function SettingCard({ setting }: { setting: NormalizedSetting }) {
               · {formatHistoricalYear(era.startYear)} to {formatHistoricalYear(era.endYear)}
             </span>
           ) : null}
+        </p>
+      ) : null}
+
+      {inPower.length > 0 ? (
+        <p className="mt-1 text-xs leading-5 text-ink-2">
+          In power: <span className="font-medium text-ink">{formatList(inPower.map((ruler) => ruler.name))}</span>
         </p>
       ) : null}
 
@@ -390,6 +399,9 @@ function SettingCard({ setting }: { setting: NormalizedSetting }) {
 
       {yearNum !== null ? (
         <p className="mt-3 text-[11px] leading-4 text-ink-3">
+          {setting.eraSource === "event"
+            ? `This verse has no date of its own; the date is that of ${datingEvent ? `“${datingEvent.title}”, the event it belongs to` : "the event it belongs to"}. `
+            : ""}
           Dates follow the traditional chronology used by the source dataset, not a critical one.
         </p>
       ) : setting.eraSource === "book" ? (
@@ -660,8 +672,24 @@ function ChronologyNote({ world }: { world: NormalizedWorld }) {
     <p className="mt-3 text-[11px] leading-4 text-ink-3">
       {world.yearAligned
         ? "Conventional dates. “Now” marks whoever held office at this passage's date."
-        : "Conventional dates, which differ from the traditional chronology this passage is dated by — so these are shown for the era as a whole rather than pinned to the verse."}
+        : world.windowYears > 0
+          ? `Conventional dates, which can differ by decades from the traditional chronology this passage is dated by — so these are the ones within about ${world.windowYears} years of it, not pinned to the verse.`
+          : "Conventional dates, which differ from the traditional chronology this passage is dated by — so these are shown for the era as a whole rather than pinned to the verse."}
     </p>
+  );
+}
+
+/** The event lasting least: the one a verse's date is taken from. */
+function shortestEvent(events: NormalizedEvent[]): NormalizedEvent | null {
+  const days = (duration: string) => {
+    const match = duration.trim().match(/^(\d+(?:\.\d+)?)\s*([DWMY])$/i);
+    if (!match) return Number.POSITIVE_INFINITY;
+    const unit = { D: 1, W: 7, M: 30, Y: 365 }[match[2].toUpperCase() as "D" | "W" | "M" | "Y"];
+    return Number(match[1]) * unit;
+  };
+  return events.reduce<NormalizedEvent | null>(
+    (best, event) => (best === null || days(event.duration) < days(best.duration) ? event : best),
+    null,
   );
 }
 
@@ -677,78 +705,6 @@ function formatReign(ruler: NormalizedWorldRuler): string {
 
 function lowerFirst(value: string): string {
   return value.charAt(0).toLowerCase() + value.slice(1);
-}
-
-const RELATION_ORDER: PersonRelationKind[] = ["father", "mother", "partner", "sibling", "child"];
-
-const RELATION_LABELS: Record<PersonRelationKind, { one: string; many: string }> = {
-  father: { one: "Father", many: "Father" },
-  mother: { one: "Mother", many: "Mother" },
-  partner: { one: "Partner", many: "Partners" },
-  sibling: { one: "Sibling", many: "Siblings" },
-  child: { one: "Child", many: "Children" },
-};
-
-/** Family ties for the people the passage names. */
-function FamilyCard({ people }: { people: NormalizedPerson[] }) {
-  return (
-    <ContextCard className="p-4">
-      <CardLabel>Family</CardLabel>
-      <div className="mt-2 space-y-3">
-        {people.map((person) => (
-          <PersonFamily key={person.id} person={person} />
-        ))}
-      </div>
-    </ContextCard>
-  );
-}
-
-function PersonFamily({ person }: { person: NormalizedPerson }) {
-  const byRelation = groupRelations(person.relations);
-  const origin = [person.birthPlace ? `born ${person.birthPlace}` : "", person.deathPlace ? `died ${person.deathPlace}` : ""]
-    .filter(Boolean)
-    .join(", ");
-
-  return (
-    <div>
-      <p className="text-sm font-semibold text-ink">
-        {person.name}
-        {person.alsoCalled ? (
-          <span className="ml-1.5 text-xs font-normal text-ink-3">
-            also called {person.alsoCalled.split(",").map((name) => name.trim()).filter(Boolean).join(", ")}
-          </span>
-        ) : null}
-      </p>
-
-      {origin ? <p className="mt-0.5 text-[11px] text-ink-3">{origin}</p> : null}
-
-      <dl className="mt-1.5 space-y-1">
-        {RELATION_ORDER.filter((relation) => byRelation[relation]?.length).map((relation) => {
-          const names = byRelation[relation] ?? [];
-          const label = names.length === 1 ? RELATION_LABELS[relation].one : RELATION_LABELS[relation].many;
-
-          return (
-            <div key={relation} className="flex gap-2 text-xs leading-5">
-              <dt className="w-16 shrink-0 text-ink-3">{label}</dt>
-              <dd className="min-w-0 text-ink">{formatList(names.map((item) => item.name), 6)}</dd>
-            </div>
-          );
-        })}
-      </dl>
-    </div>
-  );
-}
-
-function groupRelations(
-  relations: NormalizedPersonRelation[],
-): Partial<Record<PersonRelationKind, NormalizedPersonRelation[]>> {
-  const grouped: Partial<Record<PersonRelationKind, NormalizedPersonRelation[]>> = {};
-
-  for (const relation of relations) {
-    (grouped[relation.relation] ??= []).push(relation);
-  }
-
-  return grouped;
 }
 
 /**

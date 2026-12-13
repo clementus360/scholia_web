@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import type { MappableLocation } from "@/lib/types";
+import { displayPlaceName } from "@/lib/text-format";
 
 import "leaflet/dist/leaflet.css";
 
@@ -21,6 +22,12 @@ type LocationMapProps = {
   activeLocationId?: string | null;
   onSelectLocation?: (locationId: string) => void;
   className?: string;
+  /**
+   * Numbers to print on markers, matching the cards below the map, and which
+   * places are only near the passage (drawn lighter). Unlisted places get a
+   * plain dot.
+   */
+  markers?: Record<string, { number: number; secondary?: boolean }>;
 };
 
 const SINGLE_POINT_ZOOM = 8;
@@ -31,11 +38,19 @@ const MAX_FITTED_ZOOM = 9;
  * break under Turbopack, so markers are drawn as HTML instead. This also lets
  * them pick up the app's palette.
  */
-function createMarkerIcon(label: string, isActive: boolean): L.DivIcon {
-  const size = isActive ? 30 : 22;
-  const background = isActive ? "#8f1b38" : "#ffffff";
-  const border = isActive ? "#74162e" : "#686358";
-  const dot = isActive ? "#ffffff" : "#8f1b38";
+function createMarkerIcon(
+  label: string,
+  isActive: boolean,
+  marker?: { number: number; secondary?: boolean },
+): L.DivIcon {
+  const size = isActive ? 28 : 22;
+  const secondary = Boolean(marker?.secondary) && !isActive;
+  const background = isActive ? "#8f1b38" : secondary ? "#ffffff" : "#8f1b38";
+  const border = isActive ? "#74162e" : secondary ? "#8f1b38" : "#ffffff";
+  const color = secondary ? "#8f1b38" : "#ffffff";
+  const content = marker
+    ? `<span style="font:600 11px/1 'Hanken Grotesk',system-ui,sans-serif;color:${color};">${marker.number}</span>`
+    : `<span style="width:6px;height:6px;border-radius:9999px;background:${color};"></span>`;
 
   return L.divIcon({
     className: "scholia-map-marker",
@@ -50,12 +65,10 @@ function createMarkerIcon(label: string, isActive: boolean): L.DivIcon {
           height:${size}px;
           border-radius:9999px;
           background:${background};
-          border:2px solid ${border};
-          box-shadow:0 2px 6px rgba(47,16,23,0.35);
+          border:2px ${secondary ? "dashed" : "solid"} ${border};
+          box-shadow:0 1px 4px rgba(26,25,21,0.3);
         "
-      >
-        <span style="width:${isActive ? 8 : 6}px;height:${isActive ? 8 : 6}px;border-radius:9999px;background:${dot};"></span>
-      </span>
+      >${content}</span>
     `,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
@@ -84,7 +97,7 @@ function FitToLocations({ locations }: { locations: MappableLocation[] }) {
 
     if (locations.length === 1) {
       const { latitude, longitude } = locations[0].point;
-      map.setView([latitude, longitude], SINGLE_POINT_ZOOM);
+      map.setView([latitude, longitude], SINGLE_POINT_ZOOM, { animate: false });
       return;
     }
 
@@ -92,7 +105,9 @@ function FitToLocations({ locations }: { locations: MappableLocation[] }) {
       locations.map((location) => [location.point.latitude, location.point.longitude] as [number, number]),
     );
 
-    map.fitBounds(bounds, { padding: [32, 32], maxZoom: MAX_FITTED_ZOOM });
+    // Not animated: switching tab mid-animation unmounts the map, and Leaflet
+    // then reads a position from a pane that no longer exists.
+    map.fitBounds(bounds, { padding: [32, 32], maxZoom: MAX_FITTED_ZOOM, animate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, signature]);
 
@@ -127,6 +142,7 @@ export default function LocationMap({
   activeLocationId,
   onSelectLocation,
   className,
+  markers,
 }: LocationMapProps) {
   const markerRefs = useRef<Map<string, L.Marker>>(new Map());
 
@@ -173,7 +189,7 @@ export default function LocationMap({
         <Marker
           key={location.id}
           position={[location.point.latitude, location.point.longitude]}
-          icon={createMarkerIcon(location.name, location.id === activeLocationId)}
+          icon={createMarkerIcon(displayPlaceName(location.name), location.id === activeLocationId, markers?.[location.id])}
           ref={(marker) => {
             if (marker) {
               markerRefs.current.set(location.id, marker);
@@ -186,7 +202,7 @@ export default function LocationMap({
           }}
         >
           <Popup>
-            <span className="block text-sm font-semibold text-ink">{location.name}</span>
+            <span className="block text-sm font-semibold text-ink">{displayPlaceName(location.name)}</span>
             {location.modernName ? (
               <span className="mt-0.5 block text-xs text-ink-2">Today: {location.modernName}</span>
             ) : null}

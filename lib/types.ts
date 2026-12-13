@@ -146,14 +146,27 @@ export type NormalizedLocation = {
 /** A location proven to carry coordinates, so map code never re-checks. */
 export type MappableLocation = NormalizedLocation & { point: GeoPoint };
 
+/**
+ * A place named elsewhere in the passage's chapter, not in the passage itself.
+ * `namedIn` is the verse that names it closest to the one being read.
+ */
+export type ChapterLocation = NormalizedLocation & { namedIn: string };
+
 export type NormalizedPerson = {
   id: string;
   name: string;
   lookupName: string;
   gender: string;
-  /** Null rather than 0, which the upstream dataset uses as "unknown". */
+  /**
+   * Explicit dates only, and only for a few dozen people. Null otherwise: the
+   * API no longer passes off first and last mentions as a lifespan.
+   */
   birthYear: number | null;
   deathYear: number | null;
+  /** One line saying who this is ("A Tishbite who was an inhabitant of Gilead"). Often empty. */
+  summary: string;
+  /** Verses that name this person. */
+  verseCount: number;
   dictionaryText: string;
   slug: string;
   /** Alternate names, as the dataset stores them: comma separated. */
@@ -193,6 +206,8 @@ export type NormalizedEvent = {
   partOf: NormalizedEventRef | null;
   /** The event immediately before it in the dataset's chain. */
   follows: NormalizedEventRef | null;
+  /** The event immediately after it. */
+  followedBy: NormalizedEventRef | null;
   locations: NormalizedEventRef[];
 };
 
@@ -219,8 +234,11 @@ export type NormalizedSetting = {
   yearNum: number | null;
   era: NormalizedEra | null;
   book: NormalizedBookSetting | null;
-  /** "verse" when dated directly, "book" when the era came from its book. */
-  eraSource: "verse" | "book" | "";
+  /**
+   * "verse" when dated directly, "event" when the year is that of the event
+   * the verse belongs to, "book" when only the era is known, from its book.
+   */
+  eraSource: "verse" | "event" | "book" | "";
 };
 
 /** A foreign ruler in office during the passage's era. */
@@ -264,6 +282,11 @@ export type NormalizedWorld = {
   eraId: string;
   eraName: string;
   yearAligned: boolean;
+  /**
+   * Set when the era is long and the passage dated: the rulers and events are
+   * only those within this many years of it. 0 otherwise.
+   */
+  windowYears: number;
   rulers: NormalizedWorldRuler[];
   events: NormalizedWorldEvent[];
   backgrounds: NormalizedEraBackground[];
@@ -428,6 +451,8 @@ export type NormalizedVerseContext = {
   isRange: boolean;
   locations: NormalizedLocation[];
   mappableLocations: MappableLocation[];
+  /** Places named elsewhere in the chapter, nearest first. */
+  chapterLocations: ChapterLocation[];
   people: NormalizedPerson[];
   groups: NormalizedGroup[];
   events: NormalizedEvent[];
