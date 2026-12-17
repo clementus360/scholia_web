@@ -728,6 +728,7 @@ function normalizeLexiconEntry(value: unknown, index: number): NormalizedLexicon
     word: asString(value.word),
     transliteration: asString(value.transliteration),
     definition: asString(value.definition),
+    gloss: asString(value.gloss),
     language: resolveScriptLanguage(strongsId),
     order: index,
     // Resolved by `orderLexiconByText` once the analysis tokens are known.
@@ -744,6 +745,7 @@ function mergeLexiconEntry(
     word: preferFilled(existing.word, duplicate.word),
     transliteration: preferFilled(existing.transliteration, duplicate.transliteration),
     definition: preferFilled(existing.definition, duplicate.definition),
+    gloss: preferFilled(existing.gloss, duplicate.gloss),
   };
 }
 

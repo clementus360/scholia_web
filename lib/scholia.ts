@@ -462,6 +462,7 @@ function normalizeLexiconDetail(value: unknown, strongsId: string): NormalizedLe
     word: asString(entry.word),
     transliteration: asString(entry.transliteration),
     definition: asString(entry.definition),
+    gloss: asString(entry.gloss),
     occurrences,
   };
 }

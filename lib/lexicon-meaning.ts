@@ -965,20 +965,59 @@ function describeGrammaticalEntry(raw: string): string | null {
 }
 
 /**
+ * STEPBible's brief gloss, tidied for display. It is written for translators:
+ * alternatives joined by a slash ("I/we", "to praise/bless"), and on some
+ * Hebrew rows the root's gloss, then the meaning of this particular form after
+ * a colon ("eye: before(the eyes)"). The root's gloss leads; a form meaning
+ * that says something different becomes a further sense.
+ */
+function formatBriefGloss(value: string | null | undefined): { headline: string; extra: string[] } | null {
+  const text = collapse((value ?? "").replace(/_/g, " ").replace(/(\S)\(/g, "$1 ("));
+
+  if (!text) {
+    return null;
+  }
+
+  const [head, ...rest] = text.split(/:\s+/);
+  const headline = head.trim();
+  const form = rest.join(": ").trim();
+  const bare = (gloss: string) => gloss.toLowerCase().replace(/^to\s+/, "");
+  const extra = form && !bare(headline).includes(bare(form)) ? [form] : [];
+
+  return headline ? { headline, extra } : null;
+}
+
+/** A secondary sense made only of function words ("with", "for") says nothing. */
+function carriesMeaning(sense: string): boolean {
+  return sense
+    .split(/\s+/)
+    .map((word) => word.replace(/[^A-Za-z]/g, "").toLowerCase())
+    .some((word) => word.length > 1 && !SCORING_STOP_WORDS.has(word));
+}
+
+/**
  * Chooses what to show as the word's meaning, and how much to trust it.
  *
- * - `high`   a parsed sense that the passage's own glosses agree with
- * - `medium` parsed senses, none corroborated by usage
+ * - `high`   a sense that the passage's own glosses agree with
+ * - `medium` the word's general meaning, not checked against this passage
  * - `low`    nothing parsed cleanly; the entry is shown raw instead
+ *
+ * The order of preference: a parsed sense the passage corroborates (the
+ * sense that applies here, which may not be the lexicon's first); then the
+ * brief gloss, which STEPBible curates for every word and which is the only
+ * reliable meaning for pronouns and particles, whose lexicon articles are
+ * mostly notes on usage; then the parser's best guess.
  */
 export function buildLexiconMeaning(
   definition: string | null | undefined,
   usageGlosses: UsageGloss[],
+  briefGloss?: string | null,
 ): LexiconMeaning {
   const raw = typeof definition === "string" ? definition : "";
   const etymology = extractEtymology(raw);
   const senses = extractLexiconSenses(raw);
   const keywords = usageKeywords(usageGlosses);
+  const brief = formatBriefGloss(briefGloss);
 
   // Proper nouns are named, not defined; the etymology is the meaning.
   if (etymology) {
@@ -993,8 +1032,35 @@ export function buildLexiconMeaning(
     };
   }
 
+  // When the passage uses one of the brief gloss's alternatives ("I/we" read
+  // as "I"), that alternative is the meaning here.
+  const briefInPassage = brief
+    ? (brief.headline.split("/").map((part) => part.trim()).find((part) => part && glossScore(part, keywords) > 0) ?? null)
+    : null;
+
+  // The brief gloss as the headline, with the parsed senses beneath it.
+  const fromBrief = (gloss: NonNullable<typeof brief>, others: string[]): LexiconMeaning => {
+    const isCorroborated = briefInPassage !== null;
+    const headline = briefInPassage ?? gloss.headline;
+    const headlineKey = headline.toLowerCase().replace(/^to\s+/, "");
+
+    return {
+      label: isCorroborated ? "Meaning here" : "Core meaning",
+      confidence: isCorroborated ? "high" : "medium",
+      headline,
+      senses: dedupeGlosses([...gloss.extra, ...others])
+        .filter((sense) => sense.toLowerCase().replace(/^to\s+/, "") !== headlineKey)
+        .slice(0, MAX_SENSES),
+      etymology: null,
+    };
+  };
+
   if (senses.length === 0) {
     const grammatical = describeGrammaticalEntry(raw);
+
+    if (brief) {
+      return fromBrief(brief, grammatical ? [grammatical] : []);
+    }
 
     if (grammatical) {
       return {
@@ -1044,19 +1110,16 @@ export function buildLexiconMeaning(
   const best = ranked[0];
   const isCorroborated = best.score > 0;
 
+  // The brief gloss leads unless the passage confirms a parsed sense and not
+  // the brief one: then the sense that applies here may be a later one.
+  if (brief && (briefInPassage !== null || !isCorroborated)) {
+    return fromBrief(brief, senses.filter(carriesMeaning));
+  }
+
   // A bare function word earns the headline when usage corroborates it (`עִם`
   // really does mean "with"), but as a secondary sense it says nothing, so it
   // is dropped from the list.
-  const secondary = senses.filter((sense) => {
-    if (sense === best.sense) {
-      return false;
-    }
-
-    return sense
-      .split(/\s+/)
-      .map((word) => word.replace(/[^A-Za-z]/g, "").toLowerCase())
-      .some((word) => word.length > 1 && !SCORING_STOP_WORDS.has(word));
-  });
+  const secondary = senses.filter((sense) => sense !== best.sense && carriesMeaning(sense));
 
   return {
     label: isCorroborated ? "Meaning here" : "Core meaning",

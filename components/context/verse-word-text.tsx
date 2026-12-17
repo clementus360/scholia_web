@@ -290,11 +290,12 @@ function WordCard({
 
   const detail = detailState?.data;
   const definition = detail?.definition || entry?.definition || "";
+  const briefGloss = detail?.gloss || entry?.gloss || "";
 
   const meaning = useMemo(() => {
     const usageGlosses = collectUsageGlosses([...passageTokens, ...(detail?.occurrences ?? [])]);
-    return buildLexiconMeaning(definition, usageGlosses);
-  }, [definition, detail?.occurrences, passageTokens]);
+    return buildLexiconMeaning(definition, usageGlosses, briefGloss);
+  }, [definition, briefGloss, detail?.occurrences, passageTokens]);
 
   const lemma = entry?.word || detail?.word || token.surfaceWord;
   const transliteration = entry?.transliteration || detail?.transliteration;

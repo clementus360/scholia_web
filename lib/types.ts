@@ -393,6 +393,8 @@ export type NormalizedLexiconEntry = {
   word: string;
   transliteration: string;
   definition: string;
+  /** STEPBible's brief translator gloss, e.g. "we", "and I". Empty on an older API. */
+  gloss: string;
   language: ScriptLanguage;
   /** Position in the server's list. Only used to break ties. */
   order: number;
@@ -482,6 +484,7 @@ export type NormalizedLexiconDetail = {
   word: string;
   transliteration: string;
   definition: string;
+  gloss: string;
   /** Occurrences share the token shape; they are the same rows, corpus-wide. */
   occurrences: NormalizedAnalysisToken[];
 };

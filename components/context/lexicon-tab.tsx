@@ -146,8 +146,8 @@ function LexiconEntryCard({
     // resolves, then sharpens once corpus-wide occurrences arrive.
     const usageGlosses = collectUsageGlosses([...passageTokens, ...occurrences]);
 
-    return buildLexiconMeaning(detail?.definition || entry.definition, usageGlosses);
-  }, [detail?.definition, entry.definition, occurrences, passageTokens]);
+    return buildLexiconMeaning(detail?.definition || entry.definition, usageGlosses, detail?.gloss || entry.gloss);
+  }, [detail?.definition, entry.definition, detail?.gloss, entry.gloss, occurrences, passageTokens]);
 
   const confidence = CONFIDENCE_STYLES[meaning.confidence] ?? CONFIDENCE_STYLES.low;
   const definitionSource = detail?.definition || entry.definition;
