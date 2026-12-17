@@ -124,6 +124,7 @@ export function PresentMode({
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const blocksRef = useRef<HTMLDivElement>(null);
+  const articleRef = useRef<HTMLElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
 
   const [sizeIndex, setSizeIndex] = useState(() => clampIndex(readNumber(SIZE_KEY, 3), SIZES.length));
@@ -409,23 +410,34 @@ export function PresentMode({
   useEffect(() => {
     if (!playing) return;
     const scroller = scrollerRef.current;
-    if (!scroller) return;
+    const article = articleRef.current;
+    if (!scroller || !article) return;
     const pixelsPerSecond = (SPEEDS[speedIndex] * fontSize * LINE_HEIGHT) / 60;
-    // The position is tracked as a float here rather than read back from
-    // scrollTop, which browsers round to device pixels: stepping by whole
-    // pixels from the rounded value ran up to 45% fast on scaled displays.
+    // Reading speed is a fraction of a pixel a frame (about 0.2px at the
+    // default), but browsers snap scrollTop to whole pixels. Driving scrollTop
+    // alone held the text still for several frames and then jumped a pixel,
+    // a dozen times a second: a shudder, not a scroll. So the whole pixels go
+    // to scrollTop and the remainder to a transform, which the compositor
+    // draws at sub-pixel offsets, and the text glides.
     let position = scroller.scrollTop;
+    let written = scroller.scrollTop;
     let last = performance.now();
     let frame = 0;
+    article.style.willChange = "transform";
 
     const step = (time: number) => {
       const seconds = Math.min(0.1, (time - last) / 1000);
       last = time;
       // Something else moved the page (a clicker, the outline): carry on from there.
-      if (Math.abs(scroller.scrollTop - position) > 2) position = scroller.scrollTop;
+      if (Math.abs(scroller.scrollTop - written) > 0.5) position = scroller.scrollTop;
       position += seconds * pixelsPerSecond;
-      scroller.scrollTop = position;
-      if (scroller.scrollTop >= scroller.scrollHeight - scroller.clientHeight - 1) {
+      const whole = Math.floor(position);
+      if (whole !== Math.floor(written)) scroller.scrollTop = whole;
+      // Read back: the browser clamps at the end and may round differently.
+      written = scroller.scrollTop;
+      article.style.transform = `translate3d(0, ${(written - position).toFixed(3)}px, 0)`;
+      if (written >= scroller.scrollHeight - scroller.clientHeight - 1) {
+        article.style.transform = "";
         setPlaying(false);
         flash({ text: "End of note" });
         return;
@@ -433,7 +445,11 @@ export function PresentMode({
       frame = window.requestAnimationFrame(step);
     };
     frame = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      article.style.transform = "";
+      article.style.willChange = "";
+    };
   }, [playing, speedIndex, fontSize, flash]);
 
   /** Touching or wheeling the text while it scrolls means "wait". */
@@ -870,7 +886,7 @@ export function PresentMode({
         onWheel={() => pauseForUser()}
       >
         {/* About 60 characters a line at every size: short enough to take in at a glance from the pulpit. */}
-        <article className="mx-auto w-full max-w-[32em] px-5 pb-[45vh] pt-8 sm:px-10" style={{ fontSize }}>
+        <article ref={articleRef} className="mx-auto w-full max-w-[32em] px-5 pb-[45vh] pt-8 sm:px-10" style={{ fontSize }}>
           <h1 className="mb-6 text-[1.6em] font-semibold leading-tight tracking-tight">{title || "Untitled Note"}</h1>
           <div ref={blocksRef} className="scholia-blocks present-blocks" dangerouslySetInnerHTML={{ __html: html }} />
         </article>
