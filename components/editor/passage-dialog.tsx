@@ -163,7 +163,7 @@ export function PassageDialog({
             type="button"
             onClick={submit}
             disabled={!preview}
-            className="rounded-full bg-rubric px-4 py-2 text-sm font-medium text-white hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
+            className="rounded-full bg-rubric px-4 py-2 text-sm font-medium text-on-fill hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
           >
             Insert quote
           </button>

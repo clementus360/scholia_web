@@ -232,7 +232,7 @@ function NoteHeader({ compact = false }: { compact?: boolean }) {
           <Pill>Preach</Pill>
           <Pill>Export</Pill>
           {compact ? null : <Pill>Comments (2)</Pill>}
-          <span className="rounded-full bg-rubric px-3.5 py-1 text-xs font-medium text-white">Share</span>
+          <span className="rounded-full bg-rubric px-3.5 py-1 text-xs font-medium text-on-fill">Share</span>
         </div>
       </div>
       <NoteOrganizer tags={active.tags} tagSuggestions={[]} editable onChange={noop} />
@@ -316,7 +316,7 @@ function StudyRail() {
               <span className="font-medium text-ink">Linked verses</span>
               <span className="ml-auto rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium text-ink-3">3</span>
             </div>
-            <span className="mt-3 flex w-full items-center justify-center rounded-full bg-rubric px-4 py-2.5 text-sm font-medium text-white">
+            <span className="mt-3 flex w-full items-center justify-center rounded-full bg-rubric px-4 py-2.5 text-sm font-medium text-on-fill">
               Insert quote
             </span>
           </div>
@@ -334,11 +334,11 @@ function StudyRail() {
               <span
                 key={label}
                 className={`rounded-md border px-3 py-2 ${
-                  index === 0 ? "border-transparent bg-ink text-white" : "border-line bg-surface text-ink-2"
+                  index === 0 ? "border-transparent bg-ink text-paper" : "border-line bg-surface text-ink-2"
                 }`}
               >
                 <span className="block text-sm font-semibold leading-tight">{label}</span>
-                <span className={`mt-0.5 block text-[11px] leading-tight ${index === 0 ? "text-white/85" : "text-ink-3"}`}>
+                <span className={`mt-0.5 block text-[11px] leading-tight ${index === 0 ? "text-paper/85" : "text-ink-3"}`}>
                   {description}
                 </span>
               </span>

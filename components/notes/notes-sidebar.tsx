@@ -191,7 +191,7 @@ export function NotesSidebar({
             onClick={() => onCreateNote("blank", scopeFolder)}
             disabled={isCreatingNote}
             title={scopeFolder ? `New note in ${scopeFolder}` : "New note"}
-            className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-l-full bg-rubric px-3 text-sm font-medium text-white transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
+            className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-l-full bg-rubric px-3 text-sm font-medium text-on-fill transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
           >
             <PlusIcon />
             <span className="truncate">{isCreatingNote ? "Adding..." : "New note"}</span>
@@ -204,7 +204,7 @@ export function NotesSidebar({
             aria-expanded={isTemplateMenuOpen}
             aria-label="New note from a template"
             title="Start from a template"
-            className="flex h-11 w-11 items-center justify-center rounded-r-full border-l border-white/25 bg-rubric text-white transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
+            className="flex h-11 w-11 items-center justify-center rounded-r-full border-l border-on-fill/25 bg-rubric text-on-fill transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
           >
             <ChevronIcon open={isTemplateMenuOpen} />
           </button>
@@ -362,7 +362,7 @@ export function NotesSidebar({
                     onClick={() => select(active ? { kind: "all" } : { kind: "tag", name: tag })}
                     aria-pressed={active}
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
-                      active ? "bg-ink text-white" : "bg-sunken text-ink-2 hover:bg-line"
+                      active ? "bg-ink text-paper" : "bg-sunken text-ink-2 hover:bg-line"
                     }`}
                   >
                     #{tag}
@@ -675,7 +675,7 @@ function FolderRow({
                     setMenu("closed");
                     onRemove();
                   }}
-                  className="rounded-full bg-danger px-2.5 py-1 text-xs font-medium text-white hover:bg-danger/90"
+                  className="rounded-full bg-danger px-2.5 py-1 text-xs font-medium text-on-fill hover:bg-danger/90"
                 >
                   Remove
                 </button>
@@ -734,7 +734,7 @@ function FolderNameForm({
         <button
           type="submit"
           disabled={!name || taken}
-          className="rounded-full bg-rubric px-2.5 py-1 text-xs font-medium text-white transition hover:bg-rubric-2 disabled:bg-rubric/40"
+          className="rounded-full bg-rubric px-2.5 py-1 text-xs font-medium text-on-fill transition hover:bg-rubric-2 disabled:bg-rubric/40"
         >
           {submitLabel}
         </button>

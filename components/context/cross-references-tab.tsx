@@ -87,7 +87,7 @@ function CrossReferencesTabComponent({
                   type="button"
                   onClick={() => onSelectReference(reference.osisId)}
                   title={`Load ${reference.label}`}
-                  className="rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 transition hover:bg-ink hover:text-white"
+                  className="rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 transition hover:bg-ink hover:text-paper"
                 >
                   {reference.label}
                 </button>

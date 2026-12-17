@@ -164,33 +164,33 @@ export default function LandingPage() {
           </Feature>
 
           <Feature
-            className="bg-ink text-paper md:col-span-5"
+            className="theme-dark bg-surface text-ink md:col-span-5"
             title="Hebrew and Greek in one tap"
             body="Every word with its lexicon entry, grammar and meaning. No library to buy."
             dark
           >
             <div className="mt-6 rounded-2xl bg-white/[0.06] p-5">
-              <p className="font-serif text-lg leading-8 text-[#d7d3c8]">
+              <p className="font-serif text-lg leading-8 text-ink-2">
                 The one who <span className="rounded bg-rubric-tint px-1 text-ink">remains</span> in Me…
               </p>
               <div className="mt-4 border-t border-white/10 pt-4">
                 <p className="flex items-baseline gap-2">
                   <span className="font-serif text-3xl">μένων</span>
-                  <span className="text-xs text-[#a8a397]">menōn · G3306</span>
+                  <span className="text-xs text-ink-3">menōn · G3306</span>
                 </p>
-                <p className="mt-1 text-sm text-[#d7d3c8]">to remain, to abide, to stay</p>
+                <p className="mt-1 text-sm text-ink-2">to remain, to abide, to stay</p>
               </div>
             </div>
           </Feature>
 
           <Feature
-            className="bg-rubric text-paper md:col-span-4"
+            className="bg-rubric-deep text-on-rubric-deep md:col-span-4"
             dark
             title="Preach from it"
             body="Big type, dark or light, auto-scroll. The screen stays awake."
           >
-            <div className="mt-6 rounded-2xl bg-ink p-5 text-paper">
-              <div className="flex items-center justify-between text-xs text-[#a8a397]">
+            <div className="theme-dark mt-6 rounded-2xl bg-paper p-5 text-ink">
+              <div className="flex items-center justify-between text-xs text-ink-3">
                 <span>A− A+</span>
                 <span className="font-mono">18:05</span>
               </div>
@@ -267,7 +267,7 @@ export default function LandingPage() {
 
       {/* How it works ------------------------------------------------------ */}
       <section id="how" className="scroll-mt-8 px-3 sm:px-5">
-        <div className="mx-auto grid w-full max-w-6xl gap-12 rounded-4xl bg-ink px-6 py-14 text-paper sm:px-12 lg:grid-cols-2 lg:gap-16 lg:px-16 lg:py-20">
+        <div className="mx-auto grid w-full max-w-6xl gap-12 rounded-4xl theme-dark bg-surface px-6 py-14 text-ink sm:px-12 lg:grid-cols-2 lg:gap-16 lg:px-16 lg:py-20">
           <div>
             <Badge tone="dark">How it works</Badge>
             <h2 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-balance sm:text-5xl">
@@ -278,13 +278,13 @@ export default function LandingPage() {
                 <li key={title} className="relative">
                   <span
                     aria-hidden="true"
-                    className={`absolute -left-[2.4rem] top-1 h-3 w-3 rounded-full ring-4 ring-ink ${
-                      stepIndex === 0 ? "bg-rubric-light" : "bg-[#6d6a61]"
+                    className={`absolute -left-[2.4rem] top-1 h-3 w-3 rounded-full ring-4 ring-surface ${
+                      stepIndex === 0 ? "bg-rubric" : "bg-line-strong"
                     }`}
                   />
-                  <p className="font-mono text-xs text-[#a8a397]">0{stepIndex + 1}</p>
+                  <p className="font-mono text-xs text-ink-3">0{stepIndex + 1}</p>
                   <h3 className="mt-1 text-lg font-semibold tracking-tight">{title}</h3>
-                  <p className="mt-1 max-w-sm text-[15px] leading-6 text-[#c9c5b9]">{body}</p>
+                  <p className="mt-1 max-w-sm text-[15px] leading-6 text-ink-2">{body}</p>
                 </li>
               ))}
             </ol>
@@ -353,11 +353,11 @@ export default function LandingPage() {
 
       {/* Closing ----------------------------------------------------------- */}
       <section className="px-3 sm:px-5">
-        <div className="relative mx-auto w-full max-w-6xl overflow-hidden rounded-4xl bg-rubric px-6 py-16 text-paper sm:px-12 lg:px-16 lg:py-20">
+        <div className="relative mx-auto w-full max-w-6xl overflow-hidden rounded-4xl bg-rubric-deep px-6 py-16 text-on-rubric-deep sm:px-12 lg:px-16 lg:py-20">
           <h2 className="max-w-2xl text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-balance sm:text-[3.5rem]">
             Start your next sermon here.
           </h2>
-          <p className="mt-4 max-w-md text-[17px] leading-7 text-paper/80">
+          <p className="mt-4 max-w-md text-[17px] leading-7 text-on-rubric-deep/80">
             A welcome note shows you around in two minutes. Your first template is one click away.
           </p>
           <div className="mt-9">
@@ -433,7 +433,7 @@ function Feature({
     >
       <div className={wide ? "max-w-md" : ""}>
         <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
-        <p className={`mt-2 max-w-sm text-[15px] leading-6 ${dark ? "text-paper/80" : "text-ink-2"}`}>{body}</p>
+        <p className={`mt-2 max-w-sm text-[15px] leading-6 ${dark ? "text-current/80" : "text-ink-2"}`}>{body}</p>
       </div>
       <div className={wide ? "" : "mt-auto"}>{children}</div>
     </article>
@@ -493,7 +493,7 @@ function MarginNote({ children, className, arrow }: { children: React.ReactNode;
 function PublishedShot() {
   return (
     <div aria-hidden="true" className="w-full max-w-[20rem]">
-      <div className="rounded-[2.25rem] border-[6px] border-[#33322c] bg-paper p-5 pt-7 text-ink">
+      <div className="theme-light rounded-[2.25rem] border-[6px] border-[#33322c] bg-paper p-5 pt-7 text-ink">
         <p className="text-xs text-ink-3">Published · Grace M.</p>
         <p className="mt-1 text-xl font-semibold leading-tight tracking-tight">Remain in Me</p>
         <p className="mt-3 text-[13px] leading-6 text-ink-2">

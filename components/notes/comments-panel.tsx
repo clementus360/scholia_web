@@ -367,7 +367,7 @@ function CommentComposer({
           type="button"
           onClick={() => void submit()}
           disabled={!body.trim() || sending}
-          className="rounded-full bg-rubric px-3 py-1 text-xs font-medium text-white transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
+          className="rounded-full bg-rubric px-3 py-1 text-xs font-medium text-on-fill transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
         >
           {sending ? "Sending…" : submitLabel}
         </button>

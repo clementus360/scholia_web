@@ -301,8 +301,8 @@ function TogetherArt() {
 function ShareArt() {
   return (
     <div className="w-full max-w-md space-y-3">
-      <div className="rounded-2xl bg-ink p-5 text-paper">
-        <div className="flex items-center justify-between text-xs text-[#a8a397]">
+      <div className="theme-dark rounded-2xl bg-paper p-5 text-ink">
+        <div className="flex items-center justify-between text-xs text-ink-3">
           <span>Preach mode</span>
           <span className="font-mono">12:40</span>
         </div>

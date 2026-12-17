@@ -719,6 +719,7 @@ function SelectionToolbar({
             className="flex h-7 w-7 items-center justify-center rounded-md transition hover:bg-sunken"
           >
             <span
+              data-color={swatch.color}
               className={`h-4 w-4 rounded-full border ${active ? "border-ink ring-2 ring-ink/25" : "border-line-strong"}`}
               style={{ backgroundColor: swatch.color }}
             />

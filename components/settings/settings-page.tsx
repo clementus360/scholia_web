@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
@@ -19,6 +19,7 @@ import {
 import { deleteAccount, fetchProfile, updateDisplayName } from "@/lib/scholia";
 import { getSupabaseClient } from "@/lib/supabase";
 import { ApiError } from "@/lib/api";
+import { readThemePreference, setThemePreference, subscribeTheme, type ThemePreference } from "@/lib/theme";
 
 const OUTDATED_SERVER =
   "Changing your name needs a newer Scholia server than the one this page reached. Restart or redeploy the API, then reload.";
@@ -82,6 +83,7 @@ export function SettingsPage() {
             onNameChange={setShownName}
           />
           <SignInSection email={email} providers={providers} hasPassword={hasPassword} />
+          <AppearanceSection />
           <TranslationSection />
           <SessionsSection />
         </div>
@@ -122,7 +124,7 @@ function StatusLine({ status }: { status: Status }) {
 const inputClass =
   "w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-ink-3 focus:border-ink focus:ring-4 focus:ring-rubric/15";
 const primaryButton =
-  "rounded-full bg-rubric px-4 py-2 text-sm font-medium text-white transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40";
+  "rounded-full bg-rubric px-4 py-2 text-sm font-medium text-on-fill transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40";
 const quietButton =
   "rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-ink-2 transition hover:bg-sunken disabled:opacity-60";
 
@@ -334,6 +336,43 @@ function SignInSection({ email, providers, hasPassword }: { email: string; provi
   );
 }
 
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+
+function AppearanceSection() {
+  const preference = useSyncExternalStore(subscribeTheme, readThemePreference, () => "system" as ThemePreference);
+
+  return (
+    <Row
+      title="Appearance"
+      description="System follows your device, including when it switches to dark at night. Saved on this device."
+    >
+      <div role="radiogroup" aria-label="Appearance" className="inline-flex rounded-full border border-line bg-sunken p-1">
+        {THEME_OPTIONS.map((option) => {
+          const selected = preference === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => setThemePreference(option.value)}
+              className={`rounded-full px-4 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                selected ? "bg-ink text-paper" : "text-ink-2 hover:text-ink"
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </Row>
+  );
+}
+
 function TranslationSection() {
   const [translations, setTranslations] = useState<Translation[]>(FALLBACK_TRANSLATIONS);
   const [current, setCurrent] = useState(() => (typeof window === "undefined" ? DEFAULT_TRANSLATION : readPreferredTranslation()));
@@ -497,7 +536,7 @@ function DeleteAccountSection({ email, userId }: { email: string; userId: string
             <button
               type="submit"
               disabled={!matches || status.kind === "saving"}
-              className="rounded-full bg-danger px-4 py-2 text-sm font-medium text-white transition hover:bg-danger/90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-full bg-danger px-4 py-2 text-sm font-medium text-on-fill transition hover:bg-danger/90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {status.kind === "saving" ? "Deleting..." : "Delete my account"}
             </button>

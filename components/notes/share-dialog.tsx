@@ -197,7 +197,7 @@ export function ShareDialog({
             <button
               type="submit"
               disabled={busy || !email.trim()}
-              className="rounded-full bg-rubric px-4 py-2 text-sm font-medium text-white transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
+              className="rounded-full bg-rubric px-4 py-2 text-sm font-medium text-on-fill transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
             >
               Share
             </button>
@@ -282,7 +282,7 @@ export function ShareDialog({
                 <button
                   type="button"
                   onClick={() => void copyPublicLink()}
-                  className="shrink-0 rounded-full bg-ok px-3.5 py-2 text-xs font-medium text-white transition hover:bg-ok/90"
+                  className="shrink-0 rounded-full bg-ok px-3.5 py-2 text-xs font-medium text-on-fill transition hover:bg-ok/90"
                 >
                   {publicCopied ? "Copied" : "Copy"}
                 </button>
@@ -328,7 +328,7 @@ export function ShareDialog({
                 type="button"
                 disabled={busy || !sharing}
                 onClick={() => void publish()}
-                className="mt-2 rounded-full bg-ok px-4 py-1.5 text-sm font-medium text-white transition hover:bg-ok/90 disabled:opacity-60"
+                className="mt-2 rounded-full bg-ok px-4 py-1.5 text-sm font-medium text-on-fill transition hover:bg-ok/90 disabled:opacity-60"
               >
                 Publish
               </button>
@@ -350,7 +350,7 @@ export function ShareDialog({
                 <button
                   type="button"
                   onClick={() => void copyLink()}
-                  className="rounded-full bg-rubric px-3 py-1.5 text-xs font-medium text-white transition hover:bg-rubric-2"
+                  className="rounded-full bg-rubric px-3 py-1.5 text-xs font-medium text-on-fill transition hover:bg-rubric-2"
                 >
                   {copied ? "Copied" : "Copy"}
                 </button>

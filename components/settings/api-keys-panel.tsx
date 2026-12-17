@@ -167,7 +167,7 @@ export function ApiKeysPanel({ embedded = false }: { embedded?: boolean } = {}) 
               <button
                 type="button"
                 onClick={() => void handleCopyToken()}
-                className="rounded-xl bg-rubric px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rubric-2"
+                className="rounded-xl bg-rubric px-4 py-2.5 text-sm font-semibold text-on-fill transition hover:bg-rubric-2"
               >
                 {copyState === "copied" ? "Copied" : "Copy"}
               </button>
@@ -227,7 +227,7 @@ export function ApiKeysPanel({ embedded = false }: { embedded?: boolean } = {}) 
                       disabled={isCreating}
                       className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
                         selected
-                          ? "bg-ink text-white"
+                          ? "bg-ink text-paper"
                           : "bg-sunken text-ink hover:bg-line"
                       }`}
                     >
@@ -241,7 +241,7 @@ export function ApiKeysPanel({ embedded = false }: { embedded?: boolean } = {}) 
             <button
               type="submit"
               disabled={isCreating}
-              className="inline-flex items-center justify-center rounded-xl bg-rubric px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
+              className="inline-flex items-center justify-center rounded-xl bg-rubric px-4 py-2.5 text-sm font-semibold text-on-fill transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
             >
               {isCreating ? "Creating..." : "Create key"}
             </button>
@@ -377,7 +377,7 @@ function RevokeKeyModal({
             type="button"
             onClick={onConfirm}
             disabled={isRevoking}
-            className="rounded-full bg-danger px-4 py-2 text-sm font-medium text-white transition hover:bg-danger/90 disabled:cursor-not-allowed disabled:bg-danger/40"
+            className="rounded-full bg-danger px-4 py-2 text-sm font-medium text-on-fill transition hover:bg-danger/90 disabled:cursor-not-allowed disabled:bg-danger/40"
           >
             {isRevoking ? "Revoking..." : "Revoke key"}
           </button>

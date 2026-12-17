@@ -83,10 +83,10 @@ export function Badge({ children, tone = "light" }: { children: React.ReactNode;
   return (
     <span
       className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-medium ${
-        tone === "dark" ? "bg-white/10 text-paper" : "border border-line bg-surface text-ink-2"
+        tone === "dark" ? "bg-white/10 text-ink" : "border border-line bg-surface text-ink-2"
       }`}
     >
-      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${tone === "dark" ? "bg-rubric-light" : "bg-rubric"}`} />
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full bg-rubric`} />
       {children}
     </span>
   );
@@ -136,7 +136,7 @@ export function AuthField({
         placeholder={placeholder}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl border border-line-strong bg-surface px-3.5 py-3 text-[15px] text-ink outline-none transition placeholder:text-[#a8a397] focus:border-ink focus:ring-4 focus:ring-rubric/15 disabled:bg-sunken"
+        className="w-full rounded-xl border border-line-strong bg-surface px-3.5 py-3 text-[15px] text-ink outline-none transition placeholder:text-ink-4 focus:border-ink focus:ring-4 focus:ring-rubric/15 disabled:bg-sunken"
       />
     </div>
   );

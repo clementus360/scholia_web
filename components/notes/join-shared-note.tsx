@@ -38,7 +38,7 @@ export function JoinSharedNote({ token }: { token: string }) {
         </p>
         <Link
           href="/notes"
-          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-rubric px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rubric-2"
+          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-rubric px-4 py-2.5 text-sm font-semibold text-on-fill transition hover:bg-rubric-2"
         >
           Go to my notes
         </Link>

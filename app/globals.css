@@ -23,24 +23,57 @@
  * 2xl (16px) for cards, 3xl (24px) for panels, 4xl (32px) for landing
  * sections. Shadows only on things that float (menus, dialogs): shadow-pop.
  * ------------------------------------------------------------------------- */
-:root {
-  --paper: #f4f2ec;
-  --surface: #ffffff;
-  --sunken: #eae7df;
-  --line: #e0dcd2;
-  --line-strong: #c9c4b7;
-  --ink: #1a1915;
-  --ink-2: #4c4840;
-  --ink-3: #686358;
-  --rubric: #8f1b38;
-  --rubric-2: #74162e;
+/* Dark mode --------------------------------------------------------------
+ * Every token holds its light and dark value side by side in light-dark(),
+ * which resolves against the colour scheme of the element that uses it. So
+ * the page follows the OS by default, [data-theme] on <html> overrides it
+ * (set before first paint by the script in app/layout.tsx), and any subtree
+ * can force a scheme with .theme-dark or .theme-light: Preach mode and the
+ * landing page's dark panels do this.
+ *
+ * Dark values follow the usual guidance: a warm near-black page rather than
+ * pure black, off-white text (not #fff, which glares), surfaces that get
+ * lighter as they rise instead of relying on shadows, and a lighter, softer
+ * rubric so it stays readable on dark (6:1). On a rubric, danger or ok fill
+ * the label flips to dark text (on-fill), as Material does with its light
+ * primary in dark themes. Body text keeps at least 4.5:1 everywhere.
+ * ------------------------------------------------------------------------- */
+/* The token list is declared on .theme-light and .theme-dark as well as
+   :root. The build compiles light-dark() into variables that resolve where
+   they are declared, so a forced-theme subtree must declare them again to
+   get its own values instead of inheriting the page's. */
+:root,
+.theme-light,
+.theme-dark {
+  color-scheme: light dark;
+
+  --paper: light-dark(#f4f2ec, #161512);
+  --surface: light-dark(#ffffff, #1f1d19);
+  --sunken: light-dark(#eae7df, #2a2822);
+  --line: light-dark(#e0dcd2, #34312b);
+  --line-strong: light-dark(#c9c4b7, #4b473e);
+  --ink: light-dark(#1a1915, #ece8de);
+  --ink-2: light-dark(#4c4840, #c3beb1);
+  --ink-3: light-dark(#686358, #9c9689);
+  /* Placeholders and other text that is meant to recede. */
+  --ink-4: light-dark(#a8a397, #6f6a5f);
+  --rubric: light-dark(#8f1b38, #d9758f);
+  --rubric-2: light-dark(#74162e, #e48ea4);
   --rubric-light: #f0a5b8;
-  --rubric-soft: #f9eef1;
-  --rubric-tint: #f6d5dd;
-  --danger: #a3261c;
-  --danger-soft: #fbe9e6;
-  --ok: #2e6a3c;
-  --ok-soft: #e3f0e3;
+  /* The burgundy itself, in both schemes, for large brand panels: a big
+     light-rose slab glares on a dark page, so these stay deep with light text. */
+  --rubric-deep: #8f1b38;
+  --on-rubric-deep: #f4f2ec;
+  --rubric-soft: light-dark(#f9eef1, #2a1b20);
+  --rubric-tint: light-dark(#f6d5dd, #5a2a37);
+  --danger: light-dark(#a3261c, #f0907f);
+  --danger-soft: light-dark(#fbe9e6, #3a1d19);
+  --ok: light-dark(#2e6a3c, #8fc89c);
+  --ok-soft: light-dark(#e3f0e3, #1c2e21);
+  /* Text and icons on a rubric, danger or ok fill. */
+  --on-fill: light-dark(#ffffff, #1c0d12);
+  --shadow-ink: light-dark(rgb(26 25 21 / 0.22), rgb(0 0 0 / 0.55));
+  --shadow-ink-soft: light-dark(rgb(26 25 21 / 0.06), rgb(0 0 0 / 0.3));
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -49,6 +82,16 @@
      inside the studio resolving against a real height instead of a flex
      container that only has a min-height. Must match `SiteFooter`. */
   --site-footer-h: 2.5rem;
+}
+
+:root[data-theme="light"],
+.theme-light {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"],
+.theme-dark {
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -62,9 +105,13 @@
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-on-fill: var(--on-fill);
   --color-rubric: var(--rubric);
   --color-rubric-2: var(--rubric-2);
   --color-rubric-light: var(--rubric-light);
+  --color-rubric-deep: var(--rubric-deep);
+  --color-on-rubric-deep: var(--on-rubric-deep);
   --color-rubric-soft: var(--rubric-soft);
   --color-rubric-tint: var(--rubric-tint);
   --color-danger: var(--danger);
@@ -78,7 +125,7 @@
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --radius-4xl: 2rem;
-  --shadow-pop: 0 1px 2px rgb(26 25 21 / 0.06), 0 16px 40px -12px rgb(26 25 21 / 0.22);
+  --shadow-pop: 0 1px 2px var(--shadow-ink-soft), 0 16px 40px -12px var(--shadow-ink);
 }
 
 * {
@@ -285,9 +332,30 @@ body {
   border-radius: 0.3em;
   padding: 0.05em 0.15em;
   margin: 0 -0.05em;
-  color: inherit;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+
+/* Highlights are saved in the note as inline pastel backgrounds, which light
+   text cannot be read on. Each known colour gets a deep version of itself on
+   dark (the swatches in the picker share the data-color, so they match), and
+   an unknown colour keeps its pastel with dark text, which reads in both. */
+mark {
+  color: #1a1915;
+}
+
+[data-color="#fbeeb0"] { background-color: light-dark(#fbeeb0, #4d4220) !important; }
+[data-color="#f6d5dd"] { background-color: light-dark(#f6d5dd, #5a2a37) !important; }
+[data-color="#d6ecd2"] { background-color: light-dark(#d6ecd2, #26402b) !important; }
+[data-color="#d5e5f5"] { background-color: light-dark(#d5e5f5, #203b56) !important; }
+[data-color="#e5dbf3"] { background-color: light-dark(#e5dbf3, #3d3057) !important; }
+
+mark[data-color="#fbeeb0"],
+mark[data-color="#f6d5dd"],
+mark[data-color="#d6ecd2"],
+mark[data-color="#d5e5f5"],
+mark[data-color="#e5dbf3"] {
+  color: inherit;
 }
 
 /* Placeholder on the empty block holding the cursor. */
@@ -295,7 +363,7 @@ body {
   content: attr(data-placeholder);
   float: left;
   height: 0;
-  color: #a8a397;
+  color: var(--ink-4);
   pointer-events: none;
 }
 
@@ -335,12 +403,12 @@ body {
 
 .scholia-blocks .callout-note { background: var(--sunken); border-color: var(--line); }
 .scholia-blocks .callout-note .callout-icon { background: var(--ink); color: var(--paper); }
-.scholia-blocks .callout-insight { background: #fbf6dd; border-color: #eee2a8; }
-.scholia-blocks .callout-insight .callout-icon { background: #eee2a8; color: #6b5208; }
-.scholia-blocks .callout-question { background: #ecf1f7; border-color: #d5dfeb; }
-.scholia-blocks .callout-question .callout-icon { background: #d5dfeb; color: #2c4f78; }
-.scholia-blocks .callout-application { background: var(--ok-soft); border-color: #cfe3cf; }
-.scholia-blocks .callout-application .callout-icon { background: #cfe3cf; color: var(--ok); }
+.scholia-blocks .callout-insight { background: light-dark(#fbf6dd, #2a2614); border-color: light-dark(#eee2a8, #4a4220); }
+.scholia-blocks .callout-insight .callout-icon { background: light-dark(#eee2a8, #4a4220); color: light-dark(#6b5208, #ecd88a); }
+.scholia-blocks .callout-question { background: light-dark(#ecf1f7, #19232f); border-color: light-dark(#d5dfeb, #2d3d52); }
+.scholia-blocks .callout-question .callout-icon { background: light-dark(#d5dfeb, #2d3d52); color: light-dark(#2c4f78, #a9c4e6); }
+.scholia-blocks .callout-application { background: var(--ok-soft); border-color: light-dark(#cfe3cf, #2e4a33); }
+.scholia-blocks .callout-application .callout-icon { background: light-dark(#cfe3cf, #2e4a33); color: var(--ok); }
 
 /* Quoted passages: Scripture is set in the reading serif, on a faint
    rubric wash, with a rubric rule down the margin and a rubric label. */
@@ -550,8 +618,8 @@ body {
   position: relative;
   margin-left: -1px;
   margin-right: -1px;
-  border-left: 1px solid #0d0d0d;
-  border-right: 1px solid #0d0d0d;
+  border-left: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
   word-break: normal;
   pointer-events: none;
 }
@@ -581,22 +649,8 @@ body {
   user-select: none;
 }
 
-/* Preach mode, dark: warm black, never pure; rubric lightens to stay legible. */
-.present-dark .scholia-blocks { color: #e8e5dc; }
-.present-dark .scholia-blocks h1,
-.present-dark .scholia-blocks h2,
-.present-dark .scholia-blocks h3 { color: #f7f5ef; }
-.present-dark .scholia-blocks .verse-quote { background: #2a1f20; border-color: var(--rubric-light); color: #f1efe7; }
-.present-dark .scholia-blocks .verse-quote-reference,
-.present-dark .scholia-blocks .verse-quote-number { color: var(--rubric-light); }
-.present-dark .scholia-blocks .callout { background: #201f1b; border-color: #34322b; }
-.present-dark .scholia-blocks .callout-icon { background: #34322b; color: #ece8dc; }
-.present-dark .scholia-blocks blockquote:not(.verse-quote) { color: #c9c5b9; border-color: #4a473e; }
-.present-dark .scholia-blocks mark { color: var(--ink); }
-.present-dark .scholia-blocks a { color: var(--rubric-light); }
-.present-dark .scholia-blocks li::marker { color: #8e897c; }
-.present-dark .scholia-blocks code,
-.present-dark .scholia-blocks pre { background: #26251f; color: #e8e5dc; }
+/* Preach mode's own dark/light switch is .theme-dark / .theme-light on its
+   container, so its colours come from the same tokens as the rest of the app. */
 
 /* References in a published note's prose: underlined in the rubric tint,
    filled in on hover, like running a marker over them. */
@@ -618,6 +672,7 @@ body {
 }
 
 @media print {
+  :root, .theme-dark { color-scheme: light !important; }
   html, body { background: #fff !important; }
   footer { display: none !important; }
 }

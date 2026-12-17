@@ -72,6 +72,8 @@ const APPARATUS_WORDS = [
   "Homer", "Iliad", "Odyssey", "Hesiod", "Aesch", "Æsch", "Soph", "Eur", "Pind",
   "Dem", "Isoc", "Polyb", "Diod", "Joseph", "Philo", "Plut", "Luc", "Strab", "Paus",
   "TWOT", "BDB", "ML", "AS", "Jannaris", "HGG", "Cremer", "eccl", "Xenophon", "Historicus",
+  // Cited for etymology or commentary in Abbott-Smith ("see Boisacq").
+  "Boisacq", "Prellwitz", "Zorell", "Westc", "Westcott", "Veitch", "Mayor", "Hort", "McNeile", "Lightfoot", "VGT",
 ];
 
 const APPARATUS_PATTERN = new RegExp(`\\b(?:${APPARATUS_WORDS.join("|")})\\b\\.?`, "g");
@@ -91,7 +93,7 @@ const GRAMMAR_TERMS = [
   "trans", "intrans", "absol", "absolute", "absolutely", "enclitic", "proclitic",
   "interrog", "interrogative", "demonstr", "demonstrative", "relative", "reflexive",
   "correlative", "determinative", "negative", "affirmative", "comparative", "superlative",
-  "declension", "conjugation", "aktionsart", "construction", "constructions",
+  "indecl", "indeclinable", "declension", "conjugation", "conjunct", "conjunctive", "hellenistic", "aktionsart", "construction", "constructions",
   "dialect", "doric", "epic", "attic", "ionic", "poetical", "metaphorical", "metaph",
   "figuratively", "literally", "elliptical", "distributive", "correl", "anarth", "arth",
   "sense", "senses", "usage", "context", "form", "forms", "stem", "root", "suffix", "prefix",
@@ -160,6 +162,21 @@ function cleanDefinitionText(value: string): string {
 
   text = stripSourceParentheticals(text);
   text = stripCitations(text);
+  // Where-used scaffolding, "in NT, simply dust", "in cl., dust stirred up",
+  // "as in LXX": once "NT" goes as apparatus it leaves a bare "in" or "as",
+  // which then reads as the gloss.
+  text = text.replace(/\b(?:as\s+)?in\s+(?:NT|LXX|cl|late\s+writers|Attic|FlJ)\b\.?,?/g, " ; ");
+  // "see ἐσθίω", "which see", "see s.v. ...": pointers to another entry. Taken
+  // out while the word they point at is still there to recognise them by;
+  // once the script is gone they read as the bare verb "see", which headlined
+  // about a hundred entries. A real "see" (`רָאָה`, `διοράω` "see clearly") is
+  // not followed by original-language script, so it survives.
+  text = text.replace(/\b(?:which\s+see|see\s+(?:also\s+)?(?:s\.\s*v\.\s*)?[:,]?\s*(?=[Ͱ-Ͽἀ-῿֐-׿יִ-ﭏ]))/gi, " ; ");
+  // "for cl. διάταξις", "Rec. for ὅριον": used in place of another word. Like
+  // "see", it reads as a bare "for" once the word it names is gone.
+  text = text.replace(/\bfor\s+(?:cl\.\s*)?(?=[Ͱ-Ͽἀ-῿֐-׿יִ-ﭏ])/g, " ; ");
+  // The same pointer aimed at a scholar or reference work: "see MM", "see word", "see:".
+  text = text.replace(/\bsee\s+(?:word\b|[A-Z][A-Za-z]*\.?)|\bsee\s*:/g, " ; ");
   text = text.replace(NON_LATIN_SCRIPT, " ");
   text = text.replace(APPARATUS_PATTERN, " ");
   text = text.replace(/["“”]/g, '"');
@@ -292,12 +309,22 @@ function hasBalancedParentheses(value: string): boolean {
 }
 
 /**
+ * English words of one letter that are whole glosses: "I" for `ἐγώ` and the
+ * vocative "O" for `ὦ`. Every other single letter is abbreviation debris.
+ */
+const ONE_LETTER_GLOSSES = new Set(["I", "O"]);
+
+/**
  * Decides whether a fragment reads as a dictionary gloss. There is deliberately
  * no list of known-good phrases: a word the author never looked at is judged
  * exactly like one they did.
  */
 function isGloss(value: string): boolean {
   const text = collapse(value);
+
+  if (ONE_LETTER_GLOSSES.has(text)) {
+    return true;
+  }
 
   if (text.length < MIN_GLOSS_LENGTH || text.length > MAX_GLOSS_LENGTH) {
     return false;
@@ -320,21 +347,51 @@ function isGloss(value: string): boolean {
     return false;
   }
 
+  // Hollowed out by removing the Greek: "The interchange of ἐγώ and ἡμεῖς"
+  // reads "The interchange of and".
+  // "of or from Athens" and "to die with or together" are real glosses, so
+  // only the pairs that never occur in English prose count.
+  if (/\b(?:of|between)\s+and\b/i.test(text)) {
+    return false;
+  }
+
   // Describing grammar, not meaning.
   if (GRAMMAR_PATTERN.test(text) || BINYAN_PATTERN.test(text)) {
     return false;
   }
 
-  const words = text
+  const tokens = text
     .split(/\s+/)
-    .map((word) => word.replace(/[^A-Za-z]/g, "").toLowerCase())
+    .map((word) => word.replace(/[^A-Za-z]/g, ""))
     .filter(Boolean);
+  const words = tokens.map((word) => word.toLowerCase());
 
   if (words.length === 0) {
     return false;
   }
 
-  if (words.some((word) => ABBREVIATION_DEBRIS.has(word))) {
+  // A capital "I" standing alone is the pronoun ("even I", "I was") or a
+  // regnal numeral ("Herod Agrippa I"), not the debris of an abbreviation.
+  // Longer clauses with "I" in them are LSJ's translated examples ("I planted
+  // the sword having wrapt it well with earth"), which illustrate a sense
+  // rather than state one.
+  const oneLetterAt = tokens.findIndex((token) => ONE_LETTER_GLOSSES.has(token));
+
+  if (oneLetterAt !== -1) {
+    const isRegnal = oneLetterAt === tokens.length - 1 && /^[A-Z]/.test(tokens[oneLetterAt - 1] ?? "");
+
+    if (tokens.length > 2 && !isRegnal) {
+      return false;
+    }
+  }
+
+  // "John (I)": a numeral that tells homonyms apart. And the pointers whose
+  // target was a scholar or another word: "see Zorell", "see word", "see:".
+  if (/\(\s*[IVX]+\s*\)/.test(text) || /^see(?:\s+(?:word|also|above|below|under)\b|\s*[:.(]|\s+[A-Z])/.test(text)) {
+    return false;
+  }
+
+  if (tokens.some((token) => !ONE_LETTER_GLOSSES.has(token) && ABBREVIATION_DEBRIS.has(token.toLowerCase()))) {
     return false;
   }
 
@@ -352,14 +409,19 @@ function tidyGloss(value: string): string {
     value
       // Everything after "i.e."/"e.g." restates or narrows; the head is enough.
       .replace(/\b(?:i\.e\.|e\.g\.|viz\.|namely)\b.*$/i, "")
+      // A colon ends the gloss and starts its citations or scope: "royal:
+      // 1Pe.2:9" leaves "royal:. royal" once the reference is gone, and "to
+      // lose heart: Co" keeps a book abbreviation.
+      .replace(/\s*:(?:[\s.;,].*)?$/, "")
       // Inline list markers: "(a) to hold", "(1) self", "(i) of place".
       .replace(/^\s*\((?:[a-z]|[ivx]+|\d+|with)\)\s*/i, "")
       .replace(/^\s*(?:later|earlier|hence|also|and|or)\b[\s,:-]*/i, "")
       // A gloss quoted by the source ("God") reads better unquoted.
       .replace(/^"([^"]+)"$/, "$1")
       .replace(/^[\s,;.:_"-]+|[\s,;.:_"-]+$/g, "")
-      // A stray initial left behind by a stripped abbreviation ("..., i").
-      .replace(/[\s,]+[a-z]$/i, "")
+      // A stray initial left behind by a stripped abbreviation ("..., i"),
+      // but not the pronoun in "even I".
+      .replace(/[\s,]+([a-z])$/i, (match, letter: string) => (ONE_LETTER_GLOSSES.has(letter) ? match : ""))
       .replace(/\s*[=:]\s*$/, "")
       // A clause left dangling on a preposition once its citation was removed
       // ("first mentioned at").
@@ -474,13 +536,41 @@ function extractHebrewPrefixGlosses(raw: string): string[] {
 }
 
 /**
+ * A sense that opens with a sentence is a note on usage, not a meaning:
+ * "(a) The nom. is usually emphatic, when expressed as subjc, as in ..." or
+ * "(b) The enclitic forms are used with nouns, adjectives, verbs ...".
+ * Splitting such a note on its commas turned its debris into "senses" - the
+ * pronoun `ἐγώ` was headlined "as", with "adjectives" and "verbs" beneath.
+ * Real senses open with the gloss or a short label ("metaph.", "c. gen."),
+ * never with a subject and a finite verb.
+ */
+// "In pres., to set against" is a real sense, so only these openings count:
+// they start a sentence about the word, never a gloss of it.
+const USAGE_NOTE_OPENING = /^(?:The|This|These|Those|It|Its)\s/;
+const FINITE_VERB = /\b(?:is|are|was|were|used|occurs?|appears?|stands?|takes?|has|have|denotes?)\b/;
+
+function isUsageNote(body: string): boolean {
+  const text = collapse(cleanDefinitionText(body).replace(/\([^()]*\)/g, " "));
+
+  if (!USAGE_NOTE_OPENING.test(text)) {
+    return false;
+  }
+
+  // Judged on the opening clause only: "The bosom or fold of a garment, used
+  // as a pocket" is a real sense of `κόλπος` even though "used" follows.
+  const opening = text.split(/[,;:]/)[0];
+
+  return FINITE_VERB.test(opening) || !isGloss(tidyGloss(opening));
+}
+
+/**
  * Greek entries: the numbered nodes are the senses. Roman-numeral nodes are
  * grammatical divisions ("I. As adj.", "II. As pron.") whose own text is not a
  * gloss, but whose numbered children are.
  */
 function extractGreekSenses(raw: string): string[] {
   return splitOnMarkers(raw, GREEK_MARKER, (m) => m[1] ?? m[2] ?? m[3] ?? "")
-    .filter((node) => node.label !== "")
+    .filter((node) => node.label !== "" && !isUsageNote(node.body))
     .flatMap((node) => toGlossItems(cleanDefinitionText(node.body)));
 }
 
@@ -502,8 +592,25 @@ function extractGreekPreamble(raw: string): string[] {
   // Every non-grammatical clause is kept rather than only the longest run:
   // the gloss is often split by a descriptor, as in "expressing entrance,
   // direction, limit, into, unto, to" or "... explanation, for, the usage ...".
-  return toGlossItems(preamble);
+  const items = toGlossItems(preamble);
+
+  if (items.length > 0) {
+    return items;
+  }
+
+  // Nothing else in the preamble reads as a gloss. A clause that labels the
+  // part of speech and then glosses it, as `ἐγώ` does ("of person(s) pron.
+  // I."), was rejected whole for naming grammar, though the words after the
+  // label are the definition. Only a plain gloss is taken from it: not an
+  // aside in parentheses, and not a restriction such as "of place".
+  return preamble
+    .split(/[;,—–]/)
+    .map((clause) => tidyGloss(clause.match(PART_OF_SPEECH_LABEL)?.[1] ?? ""))
+    .filter((clause) => clause && !clause.includes("(") && !DOMAIN_RESTRICTION_PATTERN.test(clause) && isGloss(clause));
 }
+
+/** "pers. pron. I", "interj. O": the gloss that follows a part-of-speech label. */
+const PART_OF_SPEECH_LABEL = /\b(?:pron|prep|conj|adv|adj|interj|part)\.\s+([^.]+?)\.?$/;
 
 /** `Joppa or Japho = "beautiful"` - the etymology proper nouns carry. */
 function extractEtymology(raw: string): string | null {
@@ -567,8 +674,8 @@ function usageKeywords(glosses: UsageGloss[]): Set<string> {
     const words = gloss.label
       .replace(/[[\]<>()]/g, " ")
       .split(/[/\s]+/)
-      .map((word) => word.replace(/[^A-Za-z]/g, "").toLowerCase())
-      .filter((word) => word.length > 1);
+      .filter((word) => word.replace(/[^A-Za-z]/g, "").length > 1 || ONE_LETTER_GLOSSES.has(word.replace(/[^A-Za-z]/g, "")))
+      .map((word) => word.replace(/[^A-Za-z]/g, "").toLowerCase());
 
     // Function words are kept here even though they are ignored when scoring a
     // multi-word gloss, because a single-word gloss like "with" needs them.
@@ -727,17 +834,28 @@ function extractAbbottSmithHeadGloss(raw: string): string[] {
 
   // The first colon that is not inside a bracket group. Both the LXX block and
   // the etymology carry colons of their own, which is why depth is tracked.
-  let depth = 0;
+  // Square brackets are tracked apart from parentheses, because LXX blocks
+  // carry stray ")" ("[in LXX: Est.4:24 , Sir.33:27 ), 2Ma.5:25 ;]"); with one
+  // shared count that stray closed the block early and `ἀργέω` was cut in the
+  // middle of it, leaving "I" as its gloss. The colon of a "see:" pointer is
+  // not the gloss's either.
+  let parens = 0;
+  let brackets = 0;
   let colonIndex = -1;
 
   for (let index = 0; index < raw.length; index += 1) {
     const character = raw[index];
 
-    if (character === "(" || character === "[") {
-      depth += 1;
-    } else if (character === ")" || character === "]") {
-      depth = Math.max(0, depth - 1);
-    } else if (character === ":" && depth === 0) {
+    if (character === "[") {
+      brackets += 1;
+    } else if (character === "]") {
+      brackets = Math.max(0, brackets - 1);
+      parens = 0;
+    } else if (character === "(") {
+      parens += 1;
+    } else if (character === ")") {
+      parens = Math.max(0, parens - 1);
+    } else if (character === ":" && parens === 0 && brackets === 0 && !/\bsee\s*$/i.test(raw.slice(Math.max(0, index - 6), index))) {
       colonIndex = index;
       break;
     }
@@ -813,8 +931,12 @@ export function extractLexiconSenses(definition: string | null | undefined): str
   }
 
   if (candidates.length === 0) {
-    // Plain prose, or a format neither parser recognised.
-    candidates.push(...toGlossItems(cleanDefinitionText(raw)));
+    // A short Abbott-Smith entry is read by its layout first ("headword,
+    // inflections, gloss: citations"), so its gloss leads: read only as plain
+    // prose, a parenthetical such as "(form of ἐπιλήθω, to cause to forget)"
+    // swallows the gloss after it, and `ἐπιλανθάνομαι` lost "to forget". The
+    // prose reading still follows, for the further senses after the colon.
+    candidates.push(...extractAbbottSmithHeadGloss(raw), ...toGlossItems(cleanDefinitionText(raw)));
   }
 
   // Formats the prose reading cannot see. Deliberately tried last: an entry

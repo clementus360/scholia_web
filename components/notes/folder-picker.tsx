@@ -114,7 +114,7 @@ export function FolderPicker({
                 <button
                   type="submit"
                   disabled={!normalizeFolderName(draft)}
-                  className="rounded-full bg-rubric px-3 py-1.5 text-xs font-medium text-white transition hover:bg-rubric-2 disabled:bg-rubric/40"
+                  className="rounded-full bg-rubric px-3 py-1.5 text-xs font-medium text-on-fill transition hover:bg-rubric-2 disabled:bg-rubric/40"
                 >
                   Move
                 </button>

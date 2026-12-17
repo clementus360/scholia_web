@@ -1350,7 +1350,7 @@ export function ScholiaStudio() {
                     <button
                       type="button"
                       onClick={() => setIsShareOpen(true)}
-                      className="rounded-full bg-rubric px-3.5 py-1 text-xs font-medium text-white transition hover:bg-rubric-2"
+                      className="rounded-full bg-rubric px-3.5 py-1 text-xs font-medium text-on-fill transition hover:bg-rubric-2"
                     >
                       Share
                     </button>
@@ -1480,7 +1480,7 @@ export function ScholiaStudio() {
                         type="button"
                         onClick={() => handleSelectVerse(verseId)}
                         className={`rounded-full px-3 py-1 text-xs font-medium transition ${selected
-                          ? "bg-ink text-white"
+                          ? "bg-ink text-paper"
                           : "bg-sunken text-ink hover:bg-line"
                           }`}
                       >
@@ -1505,7 +1505,7 @@ export function ScholiaStudio() {
                 setIsContextSidebarOpen(true);
                 setIsNotesSidebarOpen(false);
               }}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rubric px-4 py-3 text-sm font-semibold text-white transition hover:bg-rubric-2"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rubric px-4 py-3 text-sm font-semibold text-on-fill transition hover:bg-rubric-2"
             >
               <SidebarToggleIcon side="right" isOpen={false} />
               Study {selectedReferenceLabel}
@@ -1526,7 +1526,7 @@ export function ScholiaStudio() {
           onClick={() => setIsNotesSidebarOpen(true)}
           aria-label="Show notes sidebar"
           title="Show notes sidebar"
-          className="fixed left-4 top-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-rubric text-white shadow-pop transition hover:scale-[1.03] hover:bg-rubric-2 lg:top-5"
+          className="fixed left-4 top-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-rubric text-on-fill shadow-pop transition hover:scale-[1.03] hover:bg-rubric-2 lg:top-5"
         >
           <SidebarToggleIcon side="left" isOpen={false} />
         </button>
@@ -1543,7 +1543,7 @@ export function ScholiaStudio() {
           }}
           aria-label="Show context sidebar"
           title="Show context sidebar"
-          className="fixed right-4 top-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-rubric text-white shadow-pop transition hover:scale-[1.03] hover:bg-rubric-2 lg:top-5"
+          className="fixed right-4 top-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-rubric text-on-fill shadow-pop transition hover:scale-[1.03] hover:bg-rubric-2 lg:top-5"
         >
           <SidebarToggleIcon side="right" isOpen={false} />
         </button>
@@ -1606,7 +1606,7 @@ export function ScholiaStudio() {
       ) : null}
 
       {isPresenting ? (
-        <PresentMode title={activeNote.title} content={activeNote.content} onClose={() => setIsPresenting(false)} />
+        <PresentMode noteId={activeNote.id} title={activeNote.title} content={activeNote.content} onClose={() => setIsPresenting(false)} />
       ) : null}
 
       {readerAt ? (
@@ -1751,7 +1751,7 @@ function DeleteNoteModal({
             type="button"
             onClick={onConfirm}
             disabled={isDeleting}
-            className="rounded-full bg-danger px-4 py-2 text-sm font-medium text-white transition hover:bg-danger/90 disabled:cursor-not-allowed disabled:bg-danger/40"
+            className="rounded-full bg-danger px-4 py-2 text-sm font-medium text-on-fill transition hover:bg-danger/90 disabled:cursor-not-allowed disabled:bg-danger/40"
           >
             {isDeleting ? "Deleting..." : "Delete note"}
           </button>
@@ -1798,7 +1798,7 @@ function EmptyStudio({
           type="button"
           onClick={() => onCreate("blank")}
           disabled={isCreating}
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-rubric px-5 py-2.5 text-sm font-medium text-white transition hover:bg-rubric-2 disabled:bg-rubric/40"
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-rubric px-5 py-2.5 text-sm font-medium text-on-fill transition hover:bg-rubric-2 disabled:bg-rubric/40"
         >
           <svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3">
             <path d="M6 1v10M1 6h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -1875,7 +1875,7 @@ function StudioUnavailable({
           type="button"
           onClick={onRetry}
           disabled={isRetrying}
-          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-rubric px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
+          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-rubric px-4 py-2.5 text-sm font-semibold text-on-fill transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
         >
           {isRetrying ? "Trying again..." : "Try again"}
         </button>
@@ -1987,7 +1987,7 @@ function ContextRail({
             <button
               type="button"
               onClick={onOpenReader}
-              className="mt-4 rounded-full bg-rubric px-4 py-2 text-sm font-medium text-white transition hover:bg-rubric-2"
+              className="mt-4 rounded-full bg-rubric px-4 py-2 text-sm font-medium text-on-fill transition hover:bg-rubric-2"
             >
               Open the Bible
             </button>
@@ -2078,7 +2078,7 @@ function ContextRail({
             type="button"
             onClick={onInsertQuote}
             disabled={!canInsertQuote}
-            className="mt-3 flex w-full items-center justify-center rounded-full bg-rubric px-4 py-2.5 text-sm font-medium text-white transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
+            className="mt-3 flex w-full items-center justify-center rounded-full bg-rubric px-4 py-2.5 text-sm font-medium text-on-fill transition hover:bg-rubric-2 disabled:cursor-not-allowed disabled:bg-rubric/40"
           >
             Insert quote
           </button>
@@ -2097,12 +2097,12 @@ function ContextRail({
                   aria-pressed={selected}
                   onClick={() => onSelectTab(tab.key)}
                   className={`rounded-md border px-3 py-2 text-left transition ${selected
-                    ? "border-transparent bg-ink text-white"
+                    ? "border-transparent bg-ink text-paper"
                     : "border-line bg-surface text-ink-2 hover:border-line-strong hover:bg-paper"
                     }`}
                 >
                   <span className="block text-sm font-semibold leading-tight">{tab.label}</span>
-                  <span className={`mt-0.5 block text-[11px] leading-tight ${selected ? "text-white/85" : "text-ink-3"}`}>
+                  <span className={`mt-0.5 block text-[11px] leading-tight ${selected ? "text-paper/85" : "text-ink-3"}`}>
                     {tab.description}
                   </span>
                 </button>

@@ -175,7 +175,7 @@ export default function LocationMap({
       zoom={SINGLE_POINT_ZOOM}
       scrollWheelZoom={false}
       className={className ?? "h-56 w-full"}
-      style={{ background: "#eae7df" }}
+      style={{ background: "var(--sunken)" }}
     >
       <TileLayer
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"

@@ -16,17 +16,17 @@ export function LandingCta({
   secondary = "sign-in",
 }: {
   size?: keyof typeof SIZES;
-  /** `dark` for use on an ink or rubric background. */
+  /** `dark` for use on a deep rubric panel. */
   tone?: "light" | "dark";
   /** What sits beside the main button when signed out. */
   secondary?: "sign-in" | "how" | "none";
 }) {
   const { status } = useAuth();
 
-  const primary = tone === "dark" ? "bg-paper text-rubric hover:bg-surface" : "bg-rubric text-paper hover:bg-rubric-2";
+  const primary = tone === "dark" ? "bg-on-rubric-deep text-rubric-deep hover:bg-on-rubric-deep/90" : "bg-rubric text-paper hover:bg-rubric-2";
   const quiet =
     tone === "dark"
-      ? "border border-white/25 text-paper hover:border-paper"
+      ? "border border-on-rubric-deep/30 text-on-rubric-deep hover:border-on-rubric-deep"
       : "border border-line-strong bg-surface text-ink hover:border-ink";
 
   if (status === "signed-in") {

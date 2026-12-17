@@ -11,7 +11,7 @@ export default function PublicNoteNotFound() {
         </p>
         <Link
           href="/"
-          className="mt-5 inline-flex rounded-full bg-rubric px-5 py-2 text-sm font-semibold text-white hover:bg-rubric-2"
+          className="mt-5 inline-flex rounded-full bg-rubric px-5 py-2 text-sm font-semibold text-on-fill hover:bg-rubric-2"
         >
           Go to Scholia
         </Link>

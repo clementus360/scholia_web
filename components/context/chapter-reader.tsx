@@ -162,7 +162,7 @@ export function ChapterReader({
             <button
               type="button"
               onClick={onClose}
-              className="ml-1 rounded-full bg-rubric px-3.5 py-1.5 text-xs font-medium text-white hover:bg-rubric-2"
+              className="ml-1 rounded-full bg-rubric px-3.5 py-1.5 text-xs font-medium text-on-fill hover:bg-rubric-2"
             >
               Done
             </button>
